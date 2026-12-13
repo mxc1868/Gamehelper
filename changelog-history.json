@@ -1,6 +1,41 @@
 ﻿{
     "releases":  [
                      {
+                         "version":  "1.5.15",
+                         "published":  "2026-12-13T11:13:02.8625156Z",
+                         "changelog":  [
+                                           "Hiveblood / Ritualhelper update"
+                                       ]
+                     },
+                     {
+                         "version":  "1.5.14",
+                         "published":  "2026-12-13T03:56:38.5780174Z",
+                         "changelog":  [
+                                           "THX to Gordin / YokkenUA and all the others :)"
+                                       ]
+                     },
+                     {
+                         "version":  "1.5.13",
+                         "published":  "2026-12-12T10:04:23.1939759Z",
+                         "changelog":  [
+                                           "Test it"
+                                       ]
+                     },
+                     {
+                         "version":  "1.5.12",
+                         "published":  "2026-12-11T20:22:34.5075416Z",
+                         "changelog":  [
+                                           "Version 1.5.12 release || Version 1.5.12 Release"
+                                       ]
+                     },
+                     {
+                         "version":  "1.5.11",
+                         "published":  "2026-11-14T18:52:06.8471814Z",
+                         "changelog":  [
+                                           "Blub"
+                                       ]
+                     },
+                     {
                          "version":  "1.5.10",
                          "published":  "2026-09-12T15:17:58.1175553Z",
                          "changelog":  [

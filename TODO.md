@@ -1,6 +1,13 @@
 # GameHelper 插件：TODO 与接手上下文
 
-更新日期：2026-10-25。后续 agent 请先读本文，再读 [插件说明](Plugins/ShowMeWisp/README.md) 和 [Windows 调试说明](Plugins/ShowMeWisp/WINDOWS-DEBUG.zh-CN.md)。
+更新日期为 2026-12-13。后续 agent 请先读本文，再读 [插件说明](Plugins/ShowMeWisp/README.md) 和 [Windows 调试说明](Plugins/ShowMeWisp/WINDOWS-DEBUG.zh-CN.md)。
+
+## 同步 GameHelper 1.5.15（2026-12-13）
+
+- [x] 合并 MordWraith 的 1.5.15 发布源码 `b2ae9cf`。`v1.5.15` 标签指向 `5020770`，后续发布源码统一了核心的版本号并更新了 RitualHelper。同步包含 PoE2 1.0 offsets、游戏数据、新的 SkiaSharp 纹理实现及配套上游插件。核心和启动器均为 1.5.15。保留 fork 的地图投影、实体扫描、掉落物读取、插件迁移和跳过在线二进制更新的启动方式。SimpleBars 沿用核心的路径纹理接口，移除未使用的 ImageSharp 引用。
+- [x] Windows 完整 Release 编译通过，0 错误、7 条已有源码警告。ShowMeWisp 118 项、UniqueLoot 60 项、Combat 80 项、Follow 344 项、CombatReader 77 项、Bloodybot2 141 项检查通过。运行 `rebuild-test.ps1` 更新整套 `Test`，增量编译 0 错误、0 警告，实际部署目录通过全部 13 项插件发现、加载和接口检查，11 个核心、依赖及插件文件与构建输出的 SHA-256 一致。
+- [x] 37 个个人配置和布局文件与更新前逐字节一致。旧 `plugins.json` 经语义检查后恢复原始字节。此前的 `Error.log` 和 `launcher.log` 同配置归档在 `artifacts/diagnostics/core-1.5.15-20261213-155602517`，该目录也记录了构建、测试和部署结果。
+- [ ] 实机验证 PoE2 内存读取、地图及纹理绘制、幽火、暗金掉落和跟随。现有测试使用离线样本和实际部署的插件加载器，未启动 GameHelper 图形界面。
 
 ## 按用户要求撤回冻结排查改动（2026-10-25）
 

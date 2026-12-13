@@ -1,6 +1,6 @@
 # GameHelper — Bloodybot2 / ShowMeWisp / UniqueLoot
 
-当前仓库：**[mxc1868/Gamehelper](https://github.com/mxc1868/Gamehelper)**，分支 `main`。基于上游 `v1.5.11` 标签的 `0d11fe7`，保留幽火与 UniqueLoot 补丁；核心和启动器版本统一为 1.5.11。Windows 编译和插件加载已验证，当前 PoE2 游戏读取与绘制仍待实测。
+当前仓库为 **[mxc1868/Gamehelper](https://github.com/mxc1868/Gamehelper)** 的 `main` 分支。核心和启动器版本为 **1.5.15**，基于上游 1.5.15 发布源码 `b2ae9cf`，包含本 fork 的幽火与 UniqueLoot 接口。当前 PoE2 的游戏读取与绘制仍待实测。
 
 - **UniqueLoot**：按完整 asset 路径识别未鉴定暗金，默认猎首金色高亮、魔血紫红色高亮；可编辑 `Plugins/UniqueLoot/highlights.default.json`。详见 [插件说明](Plugins/UniqueLoot/README.md)。
 - **Bloodybot2**：Chrome 本地 Web 配置。General 必选模式，当前支持 Follow；原 Follower 的寻路、双人纠偏和脱困已整合，独立插件已移除。游戏按键点击录制，战斗模块独立；不做 Simulacrum。默认预览、F6 启停（可改）、Esc 停止，详见 [使用与架构](Plugins/Bloodybot2/README.md)。
@@ -21,13 +21,13 @@ dotnet build GameOverlay.sln -c Release
 
 重建 Test 前须关闭该目录运行的 GameHelper。脚本会识别启动器随机生成的进程名，并在删除前检查文件锁；检测到占用时退出。配置工作备份保存在 `test-runtime-backup`，更新备份前会把旧配置存入 `artifacts/config-recovery/build-backups/<时间戳-GUID>`，失败重试也不会删除这些历史归档。若需要恢复，先关闭程序并备份当前配置，再从所需归档复制 `configs`、各插件 `config` 和 `imgui.ini`；个人备份不提交到 Git，也不自动清理。隔离验证命令：`powershell -NoProfile -ExecutionPolicy Bypass -File tests/DeployConfig.Tests.ps1`。
 
-Windows 验证：整套 Release 编译成功，UniqueLoot 40 项、ShowMeWisp 118 项离线检查通过。[插件加载检查](tests/PluginLoad.Tests/Program.cs) 调用实际 `PManager` 加载器，检查新旧插件去重与核心接口：
+Windows 的 1.5.15 Release 编译成功，UniqueLoot 60 项和 ShowMeWisp 118 项离线检查通过。使用下面的命令可运行实际部署目录的插件加载检查。
 
 ```powershell
-dotnet run --project tests/PluginLoad.Tests/PluginLoad.Tests.csproj -c Release -- GameHelper/bin/Release/net10.0-windows/win-x64
+dotnet run --project tests/PluginLoad.Tests/PluginLoad.Tests.csproj -c Release -- Test
 ```
 
-13 项发现/加载/接口检查通过（含 Bloodybot2、旧 Follower 去重及独立 Combat 依赖）；不启动 overlay、不启用插件、不读取游戏或改写设置。Bloodybot2 另有 87 项配置/运行/HTTP 与 37 项 Chrome 页面检查，游戏内施法尚待实测。此前的 [初版测试 Release](https://github.com/mxc1868/Gamehelper/releases/tag/unique-debug-2026-09-23) 保留，但不包含改名、尺寸、Follower 或 Bloodybot2 功能，请从 `main` 编译当前版本。
+部署后的 `Test` 通过 13 项检查，涵盖插件发现、加载、fork 核心接口、旧 Follower 去重和独立 Combat 依赖。Bloodybot2 通过 141 项配置、运行和 HTTP 检查。游戏内读取和绘制仍待实测。[插件加载检查源码](tests/PluginLoad.Tests/Program.cs)
 
 原项目与作者信息保留如下；其中上游下载与自动更新说明不适用于本 fork 的配套构建。
 

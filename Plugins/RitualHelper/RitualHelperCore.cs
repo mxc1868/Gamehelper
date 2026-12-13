@@ -15,6 +15,7 @@ namespace RitualHelper
     using GameHelper.RemoteEnums;
     using GameHelper.RemoteObjects.Components;
     using GameHelper.RemoteObjects.States.InGameStateObjects;
+    using GameHelper.RemoteObjects.UiElement;
     using GameOffsets.Objects.States.InGameState;
     using GameOffsets.Objects.UiElement;
     using GameOffsets.Natives;
@@ -27,8 +28,8 @@ namespace RitualHelper
         private readonly HashSet<string> alertedItemsThisSession = new(StringComparer.OrdinalIgnoreCase);
         private readonly CurrencyIconLoader currencyIcons = new();
 
-        // Displayed-text std::wstring offset on a UiElement (used by the BFS fallback signature scan).
-        private const int UiElementTextOffset = 0x390;
+        // Item entity pointer on a reward tile (same value as LootValue).
+        private const int UiElementItemAddressOffset = 0x4E0;
 
         // Signature strings that only render while the ritual tribute shop is open.
         private static readonly string[] RitualSignatureTexts = { "Rituals Remaining", "tribute to the king" };
@@ -36,8 +37,6 @@ namespace RitualHelper
         private MethodInfo? readUiOffsetMethod;
         private MethodInfo? readStdVectorMethod;
         private MethodInfo? readIntPtrMethod;
-        private MethodInfo? readStdWStringStructMethod;
-        private MethodInfo? readStdWStringMethod;
         private object? handleObj;
         private bool wasRitualWindowOpen;
         private Dictionary<string, string>? customNamesCache;
@@ -184,6 +183,13 @@ namespace RitualHelper
                 return;
             }
 
+            // A saved league that does not exist (typo, ended league) would yield no prices.
+            if (!leagues.Any(l => string.Equals(l, this.Settings.League, StringComparison.OrdinalIgnoreCase)))
+            {
+                this.Settings.League = string.IsNullOrEmpty(LeagueProvider.CurrentLeague) ? leagues[0] : LeagueProvider.CurrentLeague;
+                this.ApplyPriceSettings();
+            }
+
             if (this.selectedLeagueIndex < 0 || this.selectedLeagueIndex >= leagues.Count ||
                 !string.Equals(leagues[this.selectedLeagueIndex], this.Settings.League, StringComparison.OrdinalIgnoreCase))
             {
@@ -203,10 +209,11 @@ namespace RitualHelper
             {
                 for (var i = 0; i < leagues.Count; i++)
                 {
-                    if (ImGui.Selectable(leagues[i], i == this.selectedLeagueIndex))
+                    if (ImGui.Selectable(leagues[i], i == this.selectedLeagueIndex) && i != this.selectedLeagueIndex)
                     {
                         this.selectedLeagueIndex = i;
                         this.Settings.League = leagues[i];
+                        this.ApplyPriceSettings();
                     }
                 }
 
@@ -232,12 +239,17 @@ namespace RitualHelper
 
             if (this.Settings.PriceSource != previousSource)
             {
-                PoeNinjaPriceFetcher.Configure(
-                    this.Settings.PriceSource,
-                    this.Settings.League ?? string.Empty,
-                    this.Settings.RefreshIntervalMin);
-                PoeNinjaPriceFetcher.ForceRefresh(this.DllDirectory, ignoreCooldown: true);
+                this.ApplyPriceSettings();
             }
+        }
+
+        private void ApplyPriceSettings()
+        {
+            PoeNinjaPriceFetcher.Configure(
+                this.Settings.PriceSource,
+                this.Settings.League ?? string.Empty,
+                this.Settings.RefreshIntervalMin);
+            PoeNinjaPriceFetcher.ForceRefresh(this.DllDirectory, ignoreCooldown: true);
         }
 
         private void NormalizePriceSourceSetting()
@@ -285,9 +297,6 @@ namespace RitualHelper
                     this.readUiOffsetMethod = readMemMethod.MakeGenericMethod(typeof(UiElementBaseOffset));
                     this.readStdVectorMethod = readVectorMethod.MakeGenericMethod(typeof(IntPtr));
                     this.readIntPtrMethod = readMemMethod.MakeGenericMethod(typeof(IntPtr));
-                    this.readStdWStringStructMethod = readMemMethod.MakeGenericMethod(typeof(StdWString));
-                    this.readStdWStringMethod = System.Linq.Enumerable.First(
-                        methods, m => m.Name == "ReadStdWString" && m.GetParameters().Length == 1);
                 }
 
                 var gameUiAddr = Core.States.InGameStateObject.GameUi.Address;
@@ -406,7 +415,7 @@ namespace RitualHelper
                     ? null
                     : PluginUiElementReflection.CreateUiElement(itemUiElements[i], parentsObj);
 
-                var ptrObj = this.readIntPtrMethod!.Invoke(this.handleObj, new object[] { itemUiElements[i] + 0x4F8 });
+                var ptrObj = this.readIntPtrMethod!.Invoke(this.handleObj, new object[] { itemUiElements[i] + UiElementItemAddressOffset });
                 var ptr = ptrObj is IntPtr intPtr ? intPtr : IntPtr.Zero;
                 var itemName = $"Item {i}";
                 var internalNameOnly = string.Empty;
@@ -646,7 +655,7 @@ namespace RitualHelper
         }
 
         // Cheap per-frame revalidation of a cached grid address: it must still read as a visible
-        // UiElement that holds at least one item-slot tile (entity at +0x4F8). Any read failure => invalid.
+        // UiElement that holds at least one item-slot tile (entity at +0x4E0). Any read failure => invalid.
         private bool IsValidRewardGrid(IntPtr gridAddr)
         {
             try
@@ -661,7 +670,7 @@ namespace RitualHelper
 
                 foreach (var t in tiles)
                 {
-                    if (this.readIntPtrMethod!.Invoke(this.handleObj, new object[] { t + 0x4F8 }) is IntPtr p && p != IntPtr.Zero)
+                    if (this.readIntPtrMethod!.Invoke(this.handleObj, new object[] { t + UiElementItemAddressOffset }) is IntPtr p && p != IntPtr.Zero)
                     {
                         return true;
                     }
@@ -740,7 +749,7 @@ namespace RitualHelper
         }
 
         // Among a parent's direct children, the one whose own children are mostly item-slot tiles
-        // (item entity at +0x4F8). Returns the best (>=2 tiles) or zero. Excludes the flask bar by
+        // (item entity at +0x4E0). Returns the best (>=2 tiles) or zero. Excludes the flask bar by
         // virtue of being reached from the shop-signature ancestor, not the HUD.
         private IntPtr FindRewardGridChild(IntPtr parent)
         {
@@ -764,7 +773,7 @@ namespace RitualHelper
                 var items = 0;
                 foreach (var t in tiles)
                 {
-                    if (this.readIntPtrMethod!.Invoke(this.handleObj, new object[] { t + 0x4F8 }) is IntPtr p && p != IntPtr.Zero)
+                    if (this.readIntPtrMethod!.Invoke(this.handleObj, new object[] { t + UiElementItemAddressOffset }) is IntPtr p && p != IntPtr.Zero)
                     {
                         items++;
                     }
@@ -784,9 +793,7 @@ namespace RitualHelper
         {
             try
             {
-                var ws = this.readStdWStringStructMethod!.Invoke(this.handleObj, new object[] { element + UiElementTextOffset });
-                if (ws == null) return string.Empty;
-                return this.readStdWStringMethod!.Invoke(this.handleObj, new object[] { ws }) as string ?? string.Empty;
+                return UiElementBase.ReadLabelText(element);
             }
             catch
             {

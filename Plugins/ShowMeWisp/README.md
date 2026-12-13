@@ -29,7 +29,7 @@ dotnet build Plugins/ShowMeWisp/ShowMeWisp.csproj -c Release
 
 插件及语言文件会自动复制到 `GameHelper/bin/Release/net10.0-windows/win-x64/Plugins/ShowMeWisp/`。运行同一构建目录中的 GameHelper，在插件管理中启用 `ShowMeWisp`。也可以使用已包含本插件的 `GameOverlay.sln` 和仓库 `scripts/build.ps1` 构建整套程序。
 
-当前基于上游 `v1.5.11` / `0d11fe7` 加本 fork 补丁。该上游提交此前已合并，但其源码版本号仍为 1.5.10；本 fork 已将核心和启动器统一为 1.5.11。首次更新此修复请构建整个 `GameOverlay.sln`，确保启动器也更新：新版启动器跳过在线更新，防止上游原版 DLL 覆盖新增接口。仅凭核心版本号不能判断是否包含补丁。
+当前核心和启动器版本为 1.5.15，基于上游发布源码 `b2ae9cf` 加本 fork 的实体扫描与地图投影接口。运行 `rebuild-test.ps1` 会将配套的核心、启动器和插件一起部署到 `Test`。此 fork 的启动器跳过在线二进制更新，以便保留新增接口。
 
 若插件不出现在列表中，可以从仓库根目录执行 `dotnet run --project tests/PluginLoad.Tests/PluginLoad.Tests.csproj -c Release -- Test` 检查实际部署目录。上游原版核心已复现 `Could not load type 'GameHelper.Utils.MapProjection'`；配套 1.5.11 核心通过实际 `PManager` 加载和实例化检查。此检查不启动图形界面，也不代表游戏内功能已验证。
 
