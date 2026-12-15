@@ -4,7 +4,7 @@
 
 插件已从 `WhereTheWispsAt` 改名为 `ShowMeWisp`。请一起更新核心与插件，以继承旧启用状态并跳过旧插件 DLL；旧设置会在新配置不存在时读取。设置中有“按幽火大小缩放方框”及 Small / Medium / Big 三档倍率，按幽火 ModelPath 的 `_sml` / `_med` / `_big` 识别。若大小仍相同，请查看大小计数是否均为“未知”，再导出含 ModelPath 的现场样本。
 
-在仓库根目录运行 `rebuild-test.ps1` 后，启动 `Test/GameHelper.exe`，按 F12 查找 `ShowMeWisp`。核心和启动器现为 1.5.15，包含本 fork 新增的 API。启动器跳过在线二进制更新。重建前请关闭从该目录运行的 GameHelper。
+在仓库根目录运行 `rebuild-test.ps1` 后，启动 `Test/GameHelper.exe`，按 F12 查找 `ShowMeWisp`。配套核心包含本 fork 新增的 API，启动器跳过在线二进制更新。重建前请关闭从该目录运行的 GameHelper。
 
 已在 Windows 通过加载检查：`dotnet run --project tests/PluginLoad.Tests/PluginLoad.Tests.csproj -c Release -- Test`（将最后的目录改为自己的部署目录）。它调用实际插件加载器并检查核心依赖，不启用插件或读取游戏。原版上游 1.5.11 缺少 `MapProjection`，会使幽火在进入列表前被跳过；版本号相同也需要核对配套核心。
 

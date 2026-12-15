@@ -1,6 +1,6 @@
 # GameHelper — Bloodybot2 / ShowMeWisp / UniqueLoot
 
-当前仓库为 **[mxc1868/Gamehelper](https://github.com/mxc1868/Gamehelper)** 的 `main` 分支。核心和启动器版本为 **1.5.15**，基于上游 1.5.15 发布源码 `b2ae9cf`，包含本 fork 的幽火与 UniqueLoot 接口。当前 PoE2 的游戏读取与绘制仍待实测。
+当前仓库为 **[mxc1868/Gamehelper](https://github.com/mxc1868/Gamehelper)** 的 `main` 分支。核心和启动器版本为 **1.5.16**，基于上游 `v1.5.16` 的 `c98156f`，包含本 fork 的幽火与 UniqueLoot 接口。当前 PoE2 的游戏读取与绘制仍待实测。
 
 - **UniqueLoot**：按完整 asset 路径识别未鉴定暗金，默认猎首金色高亮、魔血紫红色高亮；可编辑 `Plugins/UniqueLoot/highlights.default.json`。详见 [插件说明](Plugins/UniqueLoot/README.md)。
 - **Bloodybot2**：Chrome 本地 Web 配置。General 必选模式，当前支持 Follow；原 Follower 的寻路、双人纠偏和脱困已整合，独立插件已移除。游戏按键点击录制，战斗模块独立；不做 Simulacrum。默认预览、F6 启停（可改）、Esc 停止，详见 [使用与架构](Plugins/Bloodybot2/README.md)。
@@ -21,7 +21,7 @@ dotnet build GameOverlay.sln -c Release
 
 重建 Test 前须关闭该目录运行的 GameHelper。脚本会识别启动器随机生成的进程名，并在删除前检查文件锁；检测到占用时退出。配置工作备份保存在 `test-runtime-backup`，更新备份前会把旧配置存入 `artifacts/config-recovery/build-backups/<时间戳-GUID>`，失败重试也不会删除这些历史归档。若需要恢复，先关闭程序并备份当前配置，再从所需归档复制 `configs`、各插件 `config` 和 `imgui.ini`；个人备份不提交到 Git，也不自动清理。隔离验证命令：`powershell -NoProfile -ExecutionPolicy Bypass -File tests/DeployConfig.Tests.ps1`。
 
-Windows 的 1.5.15 Release 编译成功，UniqueLoot 60 项和 ShowMeWisp 118 项离线检查通过。使用下面的命令可运行实际部署目录的插件加载检查。
+使用下面的命令可运行 Windows 实际部署目录的插件加载检查。各版本的编译和回归结果记录在 [TODO](TODO.md)。
 
 ```powershell
 dotnet run --project tests/PluginLoad.Tests/PluginLoad.Tests.csproj -c Release -- Test

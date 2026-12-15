@@ -1,6 +1,13 @@
 # GameHelper 插件：TODO 与接手上下文
 
-更新日期为 2026-12-13。后续 agent 请先读本文，再读 [插件说明](Plugins/ShowMeWisp/README.md) 和 [Windows 调试说明](Plugins/ShowMeWisp/WINDOWS-DEBUG.zh-CN.md)。
+更新日期为 2026-12-14。后续 agent 请先读本文，再读 [插件说明](Plugins/ShowMeWisp/README.md) 和 [Windows 调试说明](Plugins/ShowMeWisp/WINDOWS-DEBUG.zh-CN.md)。
+
+## 同步 GameHelper 1.5.16（2026-12-14）
+
+- [x] 合并 MordWraith 的 `main`，对应 `v1.5.16` 标签 `c98156f`。包含键鼠暂停菜单识别、技能充能与冷却 API、PlayerBuffBar 技能冷却显示，以及 Radar 和 AutoHotKeyTrigger 更新。标签源码中的核心和启动器版本仍未更新，本 fork 两处统一为 1.5.16。
+- [x] Windows Release 整套编译通过，0 错误、7 条已有源码警告。ShowMeWisp 118 项、UniqueLoot 60 项、Combat 80 项、Follow 344 项、CombatReader 77 项、Bloodybot2 141 项回归通过。运行 `rebuild-test.ps1` 更新本机 `Test`，部署构建 0 错误、0 警告，实际运行目录通过 13 项加载和 API 检查。核对 11 个部署文件与构建输出哈希一致，包含 PlayerBuffBar 新的技能图标资源。
+- [x] 37 个个人配置和布局文件逐字节一致。核对 `plugins.json` 意义一致后恢复原始字节，归档旧启动器日志。验证记录与备份位于 `artifacts/diagnostics/core-1.5.16-20261214-211104095`。
+- [ ] 实机验证新版暂停菜单、技能冷却、PoE2 游戏读取和叠加层绘制。
 
 ## 同步 GameHelper 1.5.15（2026-12-13）
 
