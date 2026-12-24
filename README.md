@@ -90,19 +90,13 @@ Output: `publish\` (run `GameHelper.exe` from there).
 
 Open [`GameOverlay.sln`](GameOverlay.sln) for IDE development — not a single `.csproj` only.
 
-### Maintainer: publish
+### Maintainer: sync, build, publish
+
+All maintainer tasks (Gordin sync, plugin repo sync, test build, release) run through the maintenance window:
 
 ```powershell
-# Release-Binaries hochladen (Quellcode wird NICHT automatisch committed):
-powershell -ExecutionPolicy Bypass -File rebuild-and-publish.ps1
-
-# Optional: alten Auto-Push-Quellcode-Flow (nicht empfohlen):
-powershell -ExecutionPolicy Bypass -File rebuild-and-publish.ps1 -PushSource
-
-# Quellcode manuell committen (bevorzugt): normales git add/commit/push mit Messages wie [Core] ...
+maintain.cmd
 ```
-
-Source commits should be descriptive (`[Core] …`, `[Radar] …`), not bulk `Release vX source` snapshots.
 
 ## Project layout
 
@@ -125,7 +119,7 @@ Target: `net10.0-windows`, `win-x64`. License: [GPLv3](LICENSE).
 - `Launcher` — updater entry point
 - `Downloader` — public installer
 - `GameOffsets` — offsets
-- Plugins: `Atlas`, `AuraTracker`, `AutoPot`, `AutoHotKeyTrigger`, `HealthBars`, `SimpleBars`, `MapKillCounter`, `PreloadAlert`, `Radar`, `RitualHelper`, `RuneforgeHelper`, `SekhemaHelper`, `PlayerBuffBar`, `AmanamuVoidAlert`, …
+- Plugins: `Atlas`, `AuraTracker`, `AutoPot`, `AutoHotKeyTrigger`, `HealthBars`, `SimpleBars`, `MapKillCounter`, `PreloadAlert`, `Radar`, `RuneforgeHelper`, `SekhemaHelper`, `PlayerBuffBar`, `AmanamuVoidAlert`, …
 
 ## Run
 

@@ -142,7 +142,7 @@ namespace GameHelper.RemoteObjects.States.InGameStateObjects
 
         /// <summary>
         ///     Gets the raw per-node content tokens (class-1 content: the StdVector&lt;u32&gt; living
-        ///     on the Atlas node UiElement at element+0x388). Populated only for visible/rendered nodes.
+        ///     on the Atlas node UiElement at element+0x390). Populated only for visible/rendered nodes.
         ///     Resolution of a token to a content name is left to consumers.
         /// </summary>
         public IReadOnlyList<uint> ContentTokens { get; }
@@ -292,7 +292,8 @@ namespace GameHelper.RemoteObjects.States.InGameStateObjects
             return template;
         }
 
-        internal static bool IsDeliriousToken(uint token) => (token & 0xFFFFu) == 0x67DEu;
+        internal static bool IsDeliriousToken(uint token) =>
+            (token & 0xFFFFu) == (uint)GameHelper.RemoteEnums.GameStats.jank_custom_bits_are_map_endgame_fog_depth_and_fog_bank_id;
 
         private static uint GetDeliriousPercent(uint token) => ((token >> 16) & 0x3FFFu) / 64u;
 
@@ -304,6 +305,20 @@ namespace GameHelper.RemoteObjects.States.InGameStateObjects
         /// <returns>the resolved content title, or <c>null</c> if the content id is unknown.</returns>
         public static string? GetBadgeContentName(uint id) =>
             BadgeContentNames.TryGetValue(id & 0xFFFFu, out var name) ? name : null;
+
+        // Boss tiers in WorldAreaTags.json come from yokkenUA/Atlas maps.json (9132769).
+        // A map's tier refines an existing boss badge/effect. It does not imply a boss
+        // is present. Keep the underlying names, icons and IDs available to consumers.
+        private string? DisplayContentName(string? name)
+        {
+            if (name != "Powerful Map Boss")
+                return name;
+
+            if (this.Tags.Contains("pinnacle"))
+                return "Pinnacle Map Boss";
+
+            return this.Tags.Contains("deadlyboss") ? "Deadly Map Boss" : name;
+        }
 
         /// <summary>
         ///     Returns this node's content as a merged, de-duplicated display list: each badge resolves to
@@ -321,7 +336,7 @@ namespace GameHelper.RemoteObjects.States.InGameStateObjects
             var result = new List<string>();
             foreach (var id in this.BadgeContentIds)
             {
-                var name = GetBadgeContentName(id);
+                var name = this.DisplayContentName(GetBadgeContentName(id));
                 if (name == null)
                 {
                     if (!includeUnmapped)
@@ -353,7 +368,7 @@ namespace GameHelper.RemoteObjects.States.InGameStateObjects
                     continue;
                 }
 
-                var name = GetContentTokenName(token);
+                var name = this.DisplayContentName(GetContentTokenName(token));
                 if (name == null)
                 {
                     if (!includeUnmapped)

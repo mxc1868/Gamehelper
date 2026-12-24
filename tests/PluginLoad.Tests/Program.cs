@@ -1,4 +1,6 @@
 using System.Reflection;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using System.Runtime.Loader;
 
 // Inspect the deployed assemblies through the host's actual plugin loader without
@@ -21,10 +23,10 @@ AssemblyLoadContext.Default.Resolving += (_, name) =>
 
 var host = AssemblyLoadContext.Default.LoadFromAssemblyPath(hostPath);
 Console.WriteLine($"Host: {host.FullName}\nDirectory: {root}");
-var alcType = host.GetType("GameHelper.Plugin.PluginAssemblyLoadContext", throwOnError: true)!;
+
 var managerType = host.GetType("GameHelper.Plugin.PManager", throwOnError: true)!;
 var loadPlugin = managerType.GetMethod("LoadPlugin", BindingFlags.NonPublic | BindingFlags.Static,
-    [typeof(Assembly), alcType, typeof(string)])!;
+    [typeof(DirectoryInfo)])!;
 var failed = false;
 var discover = managerType.GetMethod("GetPluginsDirectories", BindingFlags.NonPublic | BindingFlags.Static)!;
 var directories = (IEnumerable<DirectoryInfo>)discover.Invoke(null, null)!;
@@ -37,16 +39,15 @@ var followOk = names.Contains("Bloodybot2", StringComparer.OrdinalIgnoreCase) &&
 failed |= !followOk;
 Console.WriteLine($"{(followOk ? "PASS" : "FAIL")} discovery uses Bloodybot2 without the retired Follower plugin");
 
-foreach (var name in new[] { "ShowMeWisp", "UniqueLoot", "Radar", "Bloodybot2" })
+foreach (var name in new[] { "ShowMeWisp", "UniqueLoot", "Radar", "Bloodybot2", "PoBCompare", "Conquerors" })
 {
     AssemblyLoadContext? alc = null;
     try
     {
         var directory = Path.Combine(root, "Plugins", name);
-        alc = (AssemblyLoadContext)Activator.CreateInstance(alcType, Path.Combine(directory, name + ".dll"))!;
-        var assembly = alc.LoadFromAssemblyPath(Path.Combine(directory, name + ".dll"));
-        var result = loadPlugin.Invoke(null, [assembly, alc, directory]);
+        var result = loadPlugin.Invoke(null, [new DirectoryInfo(directory)]);
         if (result == null) throw new InvalidOperationException("Host plugin loader rejected the plugin; see error above.");
+        alc = (AssemblyLoadContext)result.GetType().GetProperty("Alc")!.GetValue(result)!;
         Console.WriteLine($"PASS {name}: loaded and instantiated by PManager");
         if (name == "Bloodybot2")
         {
@@ -54,7 +55,11 @@ foreach (var name in new[] { "ShowMeWisp", "UniqueLoot", "Radar", "Bloodybot2" }
             // dependency explicitly without starting HTTP or an input watchdog.
             var module = alc.Assemblies.SingleOrDefault(a => a.GetName().Name == "BloodyBot.Combat") ??
                 alc.LoadFromAssemblyName(new AssemblyName("BloodyBot.Combat"));
-            if (!string.Equals(Path.GetDirectoryName(module.Location), directory, StringComparison.OrdinalIgnoreCase) ||
+            // Stream-loaded assemblies have no Location. Match the loaded build to the deployed DLL.
+            using var pe = new PEReader(File.OpenRead(Path.Combine(directory, "BloodyBot.Combat.dll")));
+            var metadata = pe.GetMetadataReader();
+            if (AssemblyLoadContext.GetLoadContext(module) != alc ||
+                module.ManifestModule.ModuleVersionId != metadata.GetGuid(metadata.GetModuleDefinition().Mvid) ||
                 module.GetReferencedAssemblies().Any(a => a.Name is "Follower" or "Bloodybot2" or "GameHelper" or "GameOffsets"))
                 throw new InvalidOperationException("Combat must load beside its plugin and remain independent of the host.");
             Console.WriteLine($"PASS {name}: independent Combat dependency loaded from plugin directory");
@@ -95,5 +100,5 @@ foreach (var (typeName, methodName, parameterCount) in new[]
     Console.WriteLine($"{(found ? "PASS" : "FAIL")} core API: {typeName}.{methodName}");
 }
 
-Console.WriteLine(failed ? "Plugin load checks failed." : "All 13 plugin discovery/load/API checks passed. Game rendering is not tested.");
+Console.WriteLine(failed ? "Plugin load checks failed." : "All 15 plugin discovery/load/API checks passed. Game rendering is not tested.");
 return failed ? 1 : 0;

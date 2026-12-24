@@ -1,6 +1,13 @@
 # GameHelper 插件：TODO 与接手上下文
 
-更新日期为 2026-12-14。后续 agent 请先读本文，再读 [插件说明](Plugins/ShowMeWisp/README.md) 和 [Windows 调试说明](Plugins/ShowMeWisp/WINDOWS-DEBUG.zh-CN.md)。
+更新日期为 2026-12-24。后续 agent 请先读本文，再读 [插件说明](Plugins/ShowMeWisp/README.md) 和 [Windows 调试说明](Plugins/ShowMeWisp/WINDOWS-DEBUG.zh-CN.md)。
+
+## 同步 GameHelper 1.5.25（2026-12-24）
+
+- [x] 合并 MordWraith main 的 `07b15eb`，包含 v1.5.25 标签 `45aa181` 之后的更新。核心和启动器文件版本为 1.5.25，核心程序集版本沿用上游 3.0.12.0，供插件兼容性检查使用。保留本地重建脚本和插件迁移，适配内存加载并跳过只含配置的插件目录。
+- [x] 新增 PoBCompare、Conquerors。按上游取消内置 Atlas、RitualHelper、LootTracker、RunecraftHelper、StashValueByZx0，保留 Atlas2 和原有个人配置。
+- [x] Windows Release 编译 0 错误、7 条警告。ShowMeWisp 118、UniqueLoot 60、Combat 80、Follow 344、CombatReader 77、Bloodybot2 141 项回归通过。部署保护 15 项通过。rebuild-test.ps1 更新 Test，0 错误、3 条警告。Test 实际加载和 API 检查 15 项通过，48 个 DLL 与构建输出哈希一致，37 个个人配置和布局文件逐字节一致。备份和日志见 `artifacts/diagnostics/core-1.5.25-20261224`。
+- [ ] 实机验证 PoE2 读取、叠加层、跟随及新增插件功能。
 
 ## 同步 GameHelper 1.5.16（2026-12-14）
 

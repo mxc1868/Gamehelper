@@ -19,6 +19,7 @@ runtime-backup/
 # Wartungs-Tool (maintain.ps1)
 .version-override
 .gordin-last-sync
+.gordin-last-sync-tag
 
 # Runtime / lokale Daten
 imgui.ini
@@ -32,20 +33,12 @@ Plugins/UniqueLoot/diagnostics/
 Plugins/UniqueLoot/uniqueArtMapping.json
 Plugins/*/price_cache.json
 Plugins/*/prices.json
-Plugins/Atlas/bin/
-Plugins/Atlas/obj/
-Plugins/RitualHelper/bin/
-Plugins/RitualHelper/obj/
 Plugins/RuneforgeHelper/bin/
 Plugins/RuneforgeHelper/obj/
 Plugins/AuraTracker/bin/
 Plugins/AuraTracker/obj/
 Plugins/SimpleBars/bin/
 Plugins/SimpleBars/obj/
-Plugins/RunecraftHelper/bin/
-Plugins/RunecraftHelper/obj/
-Plugins/LootTracker/bin/
-Plugins/LootTracker/obj/
 Plugins/LootValue/bin/
 Plugins/LootValue/obj/
 

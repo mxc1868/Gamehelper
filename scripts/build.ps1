@@ -204,7 +204,7 @@ function Assert-DeployNotRunning {
         $details = ($blockers | ForEach-Object { "$($_.ProcessName).exe (PID $($_.Id))" }) -join ', '
         throw @"
 Deploy nach '$TargetDir' blockiert: GameHelper laeuft noch aus diesem Ordner ($details).
-Bitte GameHelper schliessen und rebuild-test erneut ausfuehren.
+Bitte GameHelper schliessen und den Test-Build erneut starten (maintain: Testbuild).
 "@
     }
 }
@@ -268,7 +268,7 @@ function Remove-DeployDirectory {
     catch {
         throw @"
 Ordner '$TargetDir' konnte nicht geleert werden. Meist blockiert ein noch laufender GameHelper oder Antivirus die DLLs.
-Bitte GameHelper schliessen, ggf. PoE beenden, und rebuild-test erneut starten.
+Bitte GameHelper schliessen, ggf. PoE beenden, und den Test-Build erneut starten (maintain: Testbuild).
 Details: $($_.Exception.Message)
 "@
     }
@@ -297,6 +297,38 @@ function Test-LauncherDeploy {
     }
 }
 
+function Remove-PluginManifests {
+    # Gordins Plugin-Updater behandelt Ordner mit plugin.json als "verwaltet" (neue Installationen
+    # starten dort deaktiviert). Diese Verteilung liefert die Plugins selbst aus -> plugin.json entfernen.
+    param([string]$TargetPublishDir)
+    $pluginsRoot = Join-Path $TargetPublishDir "Plugins"
+    if (-not (Test-Path $pluginsRoot)) { return }
+    Get-ChildItem $pluginsRoot -Directory | ForEach-Object {
+        $manifest = Join-Path $_.FullName "plugin.json"
+        if (Test-Path $manifest) {
+            Remove-Item $manifest -Force
+            Write-Host "  plugin.json entfernt: $($_.Name)" -ForegroundColor DarkGray
+        }
+    }
+}
+
+function Remove-UnlistedPlugins {
+    # Die Build-Ausgabe wird nie geleert: Ordner von Plugins, die nicht mehr in der SLN stehen,
+    # wuerden sonst weiter ausgeliefert. Nur Plugins mit Projekt in der SLN bleiben im Paket.
+    param([string]$SolutionPath, [string]$TargetPublishDir)
+    $pluginsRoot = Join-Path $TargetPublishDir "Plugins"
+    if (-not (Test-Path $pluginsRoot)) { return }
+
+    $listed = @([regex]::Matches((Get-Content $SolutionPath -Raw), '"Plugins\\[^"]+\.csproj"') |
+        ForEach-Object { [System.IO.Path]::GetFileNameWithoutExtension($_.Value.Trim('"')) })
+    if ($listed.Count -eq 0) { throw "Keine Plugin-Projekte in der SLN gefunden: $SolutionPath" }
+
+    Get-ChildItem $pluginsRoot -Directory | Where-Object { $listed -notcontains $_.Name } | ForEach-Object {
+        Remove-Item $_.FullName -Recurse -Force
+        Write-Host "  Nicht in der SLN, nicht ausgeliefert: $($_.Name)" -ForegroundColor DarkYellow
+    }
+}
+
 function Test-PluginDeploy {
     param([string]$TargetPublishDir)
 
@@ -304,14 +336,9 @@ function Test-PluginDeploy {
         @{ Plugin = "Autopot"; Files = @("AutoPot.dll") },
         @{ Plugin = "HealthBars"; Files = @("HealthBars.dll", "Textures\full_bar.png", "Textures\hollow_bar.png") },
         @{ Plugin = "Radar"; Files = @("Radar.dll", "icons.png", "important_tgt_files.txt") },
-        @{ Plugin = "RitualHelper"; Files = @("RitualHelper.dll", "item_names.json") },
-        @{ Plugin = "RunecraftHelper"; Files = @("RunecraftHelper.dll") },
         @{ Plugin = "SekhemaHelper"; Files = @("SekhemaHelper.dll") },
         @{ Plugin = "AuraTracker"; Files = @("AuraTracker.dll") },
-        @{ Plugin = "Atlas"; Files = @("Atlas.dll") },
-        @{ Plugin = "LootTracker"; Files = @("LootTracker.dll") },
         @{ Plugin = "LootValue"; Files = @("LootValue.dll") },
-        @{ Plugin = "StashValueByZx0"; Files = @("StashValueByZx0.dll") },
         @{ Plugin = "AmanamuVoidAlert"; Files = @("AmanamuVoidAlert.dll") },
         @{ Plugin = "PlayerBuffBar"; Files = @("PlayerBuffBar.dll") },
         @{ Plugin = "SimpleBars"; Files = @("SimpleBars.dll", "Textures\full_bar.png", "Textures\hollow_bar.png") },
@@ -344,7 +371,7 @@ function Repair-PluginsJson {
     $json = $raw | ConvertFrom-Json
     $changed = $false
 
-    if ($json.PSObject.Properties.Name -contains "Autopot") {
+    if ($json.PSObject.Properties.Name -ccontains "Autopot") {
         $legacy = $json.Autopot
         $json.PSObject.Properties.Remove("Autopot")
         if ($json.PSObject.Properties.Name -notcontains "AutoPot") {
@@ -394,8 +421,7 @@ function Repair-PluginsJson {
 Assert-DeployNotRunning -TargetDir $PublishDir
 
 if (-not (Test-Path $Solution)) {
-    Write-Host "Solution nicht gefunden. Fuehre zuerst setup-project.ps1 aus." -ForegroundColor Red
-    & (Join-Path $Root "setup-project.ps1")
+    throw "Solution nicht gefunden: $Solution"
 }
 
 Write-Host "=== Build ($Configuration) -> $PublishDir ===" -ForegroundColor Cyan
@@ -425,6 +451,7 @@ try {
     Remove-DeployDirectory -TargetDir $PublishDir
     New-Item -ItemType Directory -Path $PublishDir -Force | Out-Null
     Invoke-Robocopy $outDir, $PublishDir, "/E", "/NFL", "/NDL", "/NJH", "/NJS", "/nc", "/ns", "/np"
+    Remove-UnlistedPlugins -SolutionPath $Solution -TargetPublishDir $PublishDir
 
     Repair-PluginsJson -JsonPath (Join-Path $PublishDir "configs\plugins.json")
 
@@ -475,6 +502,7 @@ try {
     }
 
     Seed-PluginDefaultConfigs -ProjectRoot $Root -TargetPublishDir $PublishDir
+    Remove-PluginManifests -TargetPublishDir $PublishDir
     Test-LauncherDeploy -TargetPublishDir $PublishDir
     Test-PluginDeploy -TargetPublishDir $PublishDir
 

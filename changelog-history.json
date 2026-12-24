@@ -1,6 +1,82 @@
 ﻿{
     "releases":  [
                      {
+                         "version":  "1.5.25",
+                         "published":  "2026-12-24T06:42:13.9240890Z",
+                         "changelog":  [
+                                           "Gordin Sync"
+                                       ]
+                     },
+                     {
+                         "version":  "1.5.24",
+                         "published":  "2026-12-21T18:34:03.3958543Z",
+                         "changelog":  [
+                                           "Added new Plugin PoBCompare. It uses PoB (doesn\u0027t have to be running) to show how equipping an item would affect your build. It also tries to automatically sync changes made ingame to your saved PoB character, so you don\u0027t have to sync PoB constantly.",
+                                           "Gordin Sync"
+                                       ]
+                     },
+                     {
+                         "version":  "1.5.23",
+                         "published":  "2026-12-20T09:46:34.8948008Z",
+                         "changelog":  [
+                                           "RitualHelper is no longer bundled. Add it in the plugin updater (Settings → Plugins → Add from GitHub): MordWraith/RitualHelper.",
+                                           "New in RitualHelper: defer marking (frames only, no automation)."
+                                       ]
+                     },
+                     {
+                         "version":  "1.5.22",
+                         "published":  "2026-12-19T20:18:40.9571487Z",
+                         "changelog":  [
+                                           "Update to Gordin v3.0.10 (Radar map content, Conquerors updates, built-in plugin updater)",
+                                           "Settings header now shows the Gordin base version",
+                                           "Atlas, LootTracker and RunecraftHelper are no longer bundled: add them via Settings \u003e Plugins \u003e Add from GitHub (existing installs keep their copy)"
+                                       ]
+                     },
+                     {
+                         "version":  "1.5.21",
+                         "published":  "2026-12-18T14:21:00.8188118Z",
+                         "changelog":  [
+                                           "Yokken Update"
+                                       ]
+                     },
+                     {
+                         "version":  "1.5.20",
+                         "published":  "2026-12-17T17:17:28.0646738Z",
+                         "changelog":  [
+                                           "Fixed pause menu detection for PoE2 1.0.0c (also when the menu position shifts)",
+                                           "Updated RitualHelper ritual shop lookup for PoE2 1.0.0c",
+                                           "Conquerors: Atlas (endgame) encounter support by absolutpew (the siege slot Back 3 is not detected on the Atlas yet)"
+                                       ]
+                     },
+                     {
+                         "version":  "1.5.19",
+                         "published":  "2026-12-17T13:12:01.1328032Z",
+                         "changelog":  [
+                                           "New Gordin Sync / Yokken Atlas update"
+                                       ]
+                     },
+                     {
+                         "version":  "1.5.18",
+                         "published":  "2026-12-16T18:35:40.6554542Z",
+                         "changelog":  [
+                                           "some improvements by YokkenUA"
+                                       ]
+                     },
+                     {
+                         "version":  "1.5.17",
+                         "published":  "2026-12-15T14:00:37.7178504Z",
+                         "changelog":  [
+                                           "Gordin Sync / YokkenUA Atlas update"
+                                       ]
+                     },
+                     {
+                         "version":  "1.5.16",
+                         "published":  "2026-12-14T11:53:01.1380831Z",
+                         "changelog":  [
+                                           "Gordin update"
+                                       ]
+                     },
+                     {
                          "version":  "1.5.15",
                          "published":  "2026-12-13T11:13:02.8625156Z",
                          "changelog":  [
