@@ -1,6 +1,12 @@
 # GameHelper 插件：TODO 与接手上下文
 
-更新日期为 2026-12-24。后续 agent 请先读本文，再读 [插件说明](Plugins/ShowMeWisp/README.md) 和 [Windows 调试说明](Plugins/ShowMeWisp/WINDOWS-DEBUG.zh-CN.md)。
+更新日期为 2026-12-25。后续 agent 请先读本文，再读 [插件说明](Plugins/ShowMeWisp/README.md) 和 [Windows 调试说明](Plugins/ShowMeWisp/WINDOWS-DEBUG.zh-CN.md)。
+
+## Atlas2 玩家藏身处奖励（2026-12-25）
+
+- [x] 奖励缓存排除已完成的玩家藏身处，同时清除对应的路线选择。保留未解锁目标和完整寻路图。离线模拟同一节点可进入、已完成、重复刷新和未解锁四种情况通过。整套 Release 编译 0 错误、7 条警告，构建目录通过含 Atlas2 的 16 项加载和接口检查。记录见 `artifacts/diagnostics/atlas-hideouts-20261225`。
+- [x] 关闭占用进程后重跑 rebuild-test.ps1，部署 0 错误、0 警告。Test 通过 16 项插件加载和接口检查及上述 4 项藏身处模拟检查，Atlas2.dll 与构建输出哈希一致，41 个配置及布局文件逐字节不变。
+- [ ] 待游戏内确认完成标志及奖励显示。
 
 ## 同步 GameHelper 1.5.25（2026-12-24）
 

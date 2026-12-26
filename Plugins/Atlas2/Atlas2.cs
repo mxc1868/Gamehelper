@@ -413,7 +413,7 @@
 
             if (++cacheFrameCounter >= CacheRefreshFrames || cachedAtlasCount != atlasCount || nodeCache.Count == 0)
             {
-                this.RefreshNodeCache(atlasCount);
+                this.RefreshNodeCache(atlasCount, Core.States.InGameStateObject.GameUi.AtlasMaps);
                 cacheFrameCounter = 0;
             }
 
@@ -793,11 +793,11 @@
             a.BadgeContentIds.SequenceEqual(b.BadgeContentIds) &&
             a.ContentTokens.SequenceEqual(b.ContentTokens);
 
-        private void RefreshNodeCache(int atlasCount)
+        private void RefreshNodeCache(int atlasCount, IReadOnlyList<AtlasMapNode> maps)
         {
             int count = 0;
             bool rebuildRoutes = cachedAtlasCount != atlasCount || nodeCache.Count == 0;
-            foreach (var map in Core.States.InGameStateObject.GameUi.AtlasMaps)
+            foreach (var map in maps)
             {
                 if (map.Index < 0 || map.Index >= atlasCount)
                     continue;
@@ -870,7 +870,13 @@
                 if (nd.Drawable)
                     ritualGridNames[nd.GridPosition] = nd.MapName;
                 if (nd.Source.PlayerHideout is { } hideout)
-                    hideouts.Add(new HideoutEntry(nd.Index, nd.GridPosition, hideout));
+                {
+                    // Completed nodes retain their reward data. Keep them in the graph only.
+                    if (nd.State != AtlasNodeState.CompletedBase)
+                        hideouts.Add(new HideoutEntry(nd.Index, nd.GridPosition, hideout));
+                    else if (selectedHideout.Equals(nd.GridPosition))
+                        selectedHideout = null;
+                }
                 cachedRouteGraph[nd.GridPosition] = nd.ConnectedGridPositions;
                 if (RoutingExcludedMaps.Contains(nd.InternalId))
                     routingExcluded.Add(nd.GridPosition); // never a start/pass-through (still a valid target)

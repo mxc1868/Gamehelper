@@ -39,7 +39,7 @@ var followOk = names.Contains("Bloodybot2", StringComparer.OrdinalIgnoreCase) &&
 failed |= !followOk;
 Console.WriteLine($"{(followOk ? "PASS" : "FAIL")} discovery uses Bloodybot2 without the retired Follower plugin");
 
-foreach (var name in new[] { "ShowMeWisp", "UniqueLoot", "Radar", "Bloodybot2", "PoBCompare", "Conquerors" })
+foreach (var name in new[] { "ShowMeWisp", "UniqueLoot", "Radar", "Bloodybot2", "PoBCompare", "Conquerors", "Atlas2" })
 {
     AssemblyLoadContext? alc = null;
     try
@@ -100,5 +100,5 @@ foreach (var (typeName, methodName, parameterCount) in new[]
     Console.WriteLine($"{(found ? "PASS" : "FAIL")} core API: {typeName}.{methodName}");
 }
 
-Console.WriteLine(failed ? "Plugin load checks failed." : "All 15 plugin discovery/load/API checks passed. Game rendering is not tested.");
+Console.WriteLine(failed ? "Plugin load checks failed." : "All 16 plugin discovery/load/API checks passed. Game rendering is not tested.");
 return failed ? 1 : 0;
