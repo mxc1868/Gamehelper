@@ -336,6 +336,7 @@ function Test-PluginDeploy {
         @{ Plugin = "Autopot"; Files = @("AutoPot.dll") },
         @{ Plugin = "HealthBars"; Files = @("HealthBars.dll", "Textures\full_bar.png", "Textures\hollow_bar.png") },
         @{ Plugin = "Radar"; Files = @("Radar.dll", "icons.png", "important_tgt_files.txt") },
+        @{ Plugin = "RunecraftHelper"; Files = @("RunecraftHelper.dll", "expedition2_recipes.json", "relic_mods_en.json") },
         @{ Plugin = "SekhemaHelper"; Files = @("SekhemaHelper.dll") },
         @{ Plugin = "AuraTracker"; Files = @("AuraTracker.dll") },
         @{ Plugin = "LootValue"; Files = @("LootValue.dll") },

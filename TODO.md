@@ -2,6 +2,13 @@
 
 更新日期为 2026-12-25。后续 agent 请先读本文，再读 [插件说明](Plugins/ShowMeWisp/README.md) 和 [Windows 调试说明](Plugins/ShowMeWisp/WINDOWS-DEBUG.zh-CN.md)。
 
+## 恢复 RunecraftHelper（2026-12-25）
+
+- [x] 上游 3296e4e 取消内置，按用户要求从移除前的 73a3203 恢复 RunecraftHelper 源码、配方、图标及本地化，重新加入解决方案和部署检查。以后同步保留此插件。
+- [x] Release 编译通过。15 项部署保护检查通过，rebuild-test.ps1 更新 Test，0 错误、0 警告。实际部署通过 18 项加载和接口检查，包含插件加载和配方读取。配方目录 324 条。插件 DLL 哈希与构建一致，41 个配置和布局文件不变，原启用状态保留。
+- [x] 用 Test 插件读取原缓存 309 条价格，独立联网测试从 poe.ninja 刷新到 352 条，按物品图标查询成功。测试结果仅写入 artifacts/diagnostics/runecraft-20261225，未覆盖个人缓存。
+- [ ] 待实机确认 Expedition 制作面板价格绘制。
+
 ## Atlas2 玩家藏身处奖励（2026-12-25）
 
 - [x] 奖励缓存排除已完成的玩家藏身处，同时清除对应的路线选择。保留未解锁目标和完整寻路图。离线模拟同一节点可进入、已完成、重复刷新和未解锁四种情况通过。整套 Release 编译 0 错误、7 条警告，构建目录通过含 Atlas2 的 16 项加载和接口检查。记录见 `artifacts/diagnostics/atlas-hideouts-20261225`。

@@ -39,7 +39,7 @@ var followOk = names.Contains("Bloodybot2", StringComparer.OrdinalIgnoreCase) &&
 failed |= !followOk;
 Console.WriteLine($"{(followOk ? "PASS" : "FAIL")} discovery uses Bloodybot2 without the retired Follower plugin");
 
-foreach (var name in new[] { "ShowMeWisp", "UniqueLoot", "Radar", "Bloodybot2", "PoBCompare", "Conquerors", "Atlas2" })
+foreach (var name in new[] { "ShowMeWisp", "UniqueLoot", "Radar", "Bloodybot2", "PoBCompare", "Conquerors", "Atlas2", "RunecraftHelper" })
 {
     AssemblyLoadContext? alc = null;
     try
@@ -49,6 +49,14 @@ foreach (var name in new[] { "ShowMeWisp", "UniqueLoot", "Radar", "Bloodybot2", 
         if (result == null) throw new InvalidOperationException("Host plugin loader rejected the plugin; see error above.");
         alc = (AssemblyLoadContext)result.GetType().GetProperty("Alc")!.GetValue(result)!;
         Console.WriteLine($"PASS {name}: loaded and instantiated by PManager");
+        if (name == "RunecraftHelper")
+        {
+            var plugin = result.GetType().GetProperty("Plugin")!.GetValue(result)!;
+            var loadRecipes = plugin.GetType().GetMethod("LoadMonolithData", BindingFlags.NonPublic | BindingFlags.Instance);
+            if (loadRecipes?.Invoke(plugin, null) is not true)
+                throw new InvalidOperationException("No Expedition recipes loaded from the deployed catalog.");
+            Console.WriteLine($"PASS {name}: loaded Expedition recipes");
+        }
         if (name == "Bloodybot2")
         {
             // Bloodybot2 initializes its runtime in OnEnable. Resolve the lazy
@@ -100,5 +108,5 @@ foreach (var (typeName, methodName, parameterCount) in new[]
     Console.WriteLine($"{(found ? "PASS" : "FAIL")} core API: {typeName}.{methodName}");
 }
 
-Console.WriteLine(failed ? "Plugin load checks failed." : "All 16 plugin discovery/load/API checks passed. Game rendering is not tested.");
+Console.WriteLine(failed ? "Plugin load checks failed." : "All 18 plugin discovery/load/API checks passed. Game rendering is not tested.");
 return failed ? 1 : 0;

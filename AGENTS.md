@@ -1,5 +1,7 @@
 # Agent handoff
 
+- Keep RunecraftHelper bundled in this fork for Expedition crafting and price display. Upstream removed it from the solution. Preserve the project, deployment resources and plugin load checks during future merges.
+
 Read [TODO.md](TODO.md) before changing this project. It records the user's objective, completed work, verification limits, and the next investigation.
 
 - Current destination: `https://github.com/mxc1868/Gamehelper`, branch `main`. The user restored this fork on 2026-09-23 and explicitly authorized syncing local work to it. Preserve remote commits; never publish to the upstream repository.
