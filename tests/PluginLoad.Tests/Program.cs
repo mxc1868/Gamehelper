@@ -47,7 +47,7 @@ using (var icons = host.GetManifestResourceStream("GameHelper.Data.SkillIcons.js
 }
 
 foreach (var name in new[] { "ShowMeWisp", "UniqueLoot", "Radar", "Bloodybot2", "PoBCompare", "Conquerors",
-    "Atlas2", "RunecraftHelper", "StashUtility", "PlayerBuffBar", "LootValue", "AutoHotKeyTrigger", "RecruitTracker" })
+    "Atlas2", "RunecraftHelper", "StashUtility", "PlayerBuffBar", "LootValue", "AutoHotKeyTrigger", "RecruitTracker", "HealthBars" })
 {
     AssemblyLoadContext? alc = null;
     try
@@ -116,5 +116,5 @@ foreach (var (typeName, methodName, parameterCount) in new[]
     Console.WriteLine($"{(found ? "PASS" : "FAIL")} core API: {typeName}.{methodName}");
 }
 
-Console.WriteLine(failed ? "Plugin load checks failed." : "All 24 plugin discovery/load/API checks passed. Game rendering is not tested.");
+Console.WriteLine(failed ? "Plugin load checks failed." : "All 25 plugin discovery/load/API checks passed. Game rendering is not tested.");
 return failed ? 1 : 0;

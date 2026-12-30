@@ -1,6 +1,12 @@
 # GameHelper 插件：TODO 与接手上下文
 
-更新日期为 2026-12-29。后续 agent 请先读本文，再读 [插件说明](Plugins/ShowMeWisp/README.md) 和 [Windows 调试说明](Plugins/ShowMeWisp/WINDOWS-DEBUG.zh-CN.md)。
+更新日期为 2026-12-30。后续 agent 请先读本文，再读 [插件说明](Plugins/ShowMeWisp/README.md) 和 [Windows 调试说明](Plugins/ShowMeWisp/WINDOWS-DEBUG.zh-CN.md)。
+
+## 同步 GameHelper 1.6.1（2026-12-30）
+
+- [x] 合并 MordWraith main 的 7c3eb84。核心与启动器文件版本 1.6.1，核心程序集 3.1.1.0。更新涉及进程和实体读取、Radar、HealthBars、PoBCompare。插件加载测试增加 HealthBars。
+- [x] Windows Release 编译 0 错误、4 条警告。ShowMeWisp 118、UniqueLoot 60、Combat 80、Follow 344、CombatReader 77、Bloodybot2 141 项回归及 15 项部署保护检查通过。rebuild-test.ps1 更新 Test，0 错误、0 警告。实际部署通过 25 项加载与接口检查、4 项 Atlas2 藏身处和 8 项招兵筛选模拟检查。原 24 个插件齐全，50 个 DLL 与构建输出一致，43 个配置及布局文件逐字节不变。记录见 artifacts/diagnostics/core-1.6.1-20261230。
+- [ ] 未运行需要 PoB2 源码和天赋树的同步测试。游戏内读取、叠加显示与装备比较待实测。
 
 ## 集成 RecruitTracker（2026-12-29）
 
