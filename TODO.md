@@ -1,6 +1,13 @@
 # GameHelper 插件：TODO 与接手上下文
 
-更新日期为 2026-12-25。后续 agent 请先读本文，再读 [插件说明](Plugins/ShowMeWisp/README.md) 和 [Windows 调试说明](Plugins/ShowMeWisp/WINDOWS-DEBUG.zh-CN.md)。
+更新日期为 2026-12-29。后续 agent 请先读本文，再读 [插件说明](Plugins/ShowMeWisp/README.md) 和 [Windows 调试说明](Plugins/ShowMeWisp/WINDOWS-DEBUG.zh-CN.md)。
+
+## 同步 GameHelper 1.6.0（2026-12-29）
+
+- [x] 合并 MordWraith main 至 81011bb，含 1.5.26 和 1.6.0。核心和启动器文件版本 1.6.0，核心程序集 3.1.0.0。按用户要求保留 StashUtility、RunecraftHelper 和已有定制。更新包含技能图标索引、地图界面读取、Radar、LootValue、PoBCompare 和 PlayerBuffBar。
+- [x] Windows Release 编译 0 错误、4 条警告。ShowMeWisp 118、UniqueLoot 60、Combat 80、Follow 344、CombatReader 77、Bloodybot2 141 项及部署保护 15 项通过。rebuild-test.ps1 成功，0 错误、0 警告。Test 通过 23 项加载和接口检查，原 23 个插件齐全，49 个 DLL 与输出一致，42 个配置与布局文件逐字节一致。记录见 artifacts/diagnostics/core-1.6.0-20261229。
+- [x] Test 的 Atlas2 通过 4 项藏身处模拟检查。模拟 Conquerors_Endgame_Recruit 可按 Recruitment Outpost 搜索。独立插件 APXEOLOG/GameHelper2-RecruitTracker 可按兵种查找，尚未安装或验证。
+- [ ] 待实机验证地图、技能、招兵哨站显示及其他游戏内功能。
 
 ## 恢复 RunecraftHelper（2026-12-25）
 
