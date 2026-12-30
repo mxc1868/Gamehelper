@@ -1,5 +1,7 @@
 # Agent handoff
 
+- Keep RecruitTracker bundled for Recruitment Outposts. Preserve its MIT license, Simplified Chinese UI, solution entry and deployment checks. It is display-only.
+
 - Keep RunecraftHelper bundled in this fork for Expedition crafting and price display. Upstream removed it from the solution. Preserve the project, deployment resources and plugin load checks during future merges.
 
 Read [TODO.md](TODO.md) before changing this project. It records the user's objective, completed work, verification limits, and the next investigation.

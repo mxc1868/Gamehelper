@@ -2,11 +2,17 @@
 
 更新日期为 2026-12-29。后续 agent 请先读本文，再读 [插件说明](Plugins/ShowMeWisp/README.md) 和 [Windows 调试说明](Plugins/ShowMeWisp/WINDOWS-DEBUG.zh-CN.md)。
 
+## 集成 RecruitTracker（2026-12-29）
+
+- [x] 从 APXEOLOG/GameHelper2-RecruitTracker v1.0.2（8614d3e）引入 MIT 源码和许可证，改为内置插件，增加 38 条简体中文界面翻译。默认打开地图时显示招兵窗口和标签，隐藏已完成和空哨站。不发送输入。
+- [x] Windows Release 编译 0 错误、4 条警告。15 项部署保护检查通过。rebuild-test.ps1 更新 Test，0 错误、0 警告。Test 通过 24 项加载与接口检查及 8 项模拟筛选检查。插件 DLL 与编译输出一致，42 个个人配置和布局文件不变。记录见 artifacts/diagnostics/recruit-20261229。
+- [ ] 待实机确认兵种、阵营、剩余人数和路线。打开异界地图并关闭右侧面板，点击顶部的“招兵”（Recruits）可切换窗口。
+
 ## 同步 GameHelper 1.6.0（2026-12-29）
 
 - [x] 合并 MordWraith main 至 81011bb，含 1.5.26 和 1.6.0。核心和启动器文件版本 1.6.0，核心程序集 3.1.0.0。按用户要求保留 StashUtility、RunecraftHelper 和已有定制。更新包含技能图标索引、地图界面读取、Radar、LootValue、PoBCompare 和 PlayerBuffBar。
 - [x] Windows Release 编译 0 错误、4 条警告。ShowMeWisp 118、UniqueLoot 60、Combat 80、Follow 344、CombatReader 77、Bloodybot2 141 项及部署保护 15 项通过。rebuild-test.ps1 成功，0 错误、0 警告。Test 通过 23 项加载和接口检查，原 23 个插件齐全，49 个 DLL 与输出一致，42 个配置与布局文件逐字节一致。记录见 artifacts/diagnostics/core-1.6.0-20261229。
-- [x] Test 的 Atlas2 通过 4 项藏身处模拟检查。模拟 Conquerors_Endgame_Recruit 可按 Recruitment Outpost 搜索。独立插件 APXEOLOG/GameHelper2-RecruitTracker 可按兵种查找，尚未安装或验证。
+- [x] Test 的 Atlas2 通过 4 项藏身处模拟检查。模拟 Conquerors_Endgame_Recruit 可按 Recruitment Outpost 搜索。按兵种筛选见上方 RecruitTracker 记录。
 - [ ] 待实机验证地图、技能、招兵哨站显示及其他游戏内功能。
 
 ## 恢复 RunecraftHelper（2026-12-25）
