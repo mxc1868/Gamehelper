@@ -1,6 +1,12 @@
 # GameHelper 插件：TODO 与接手上下文
 
-更新日期为 2026-12-30。后续 agent 请先读本文，再读 [插件说明](Plugins/ShowMeWisp/README.md) 和 [Windows 调试说明](Plugins/ShowMeWisp/WINDOWS-DEBUG.zh-CN.md)。
+更新日期为 2026-12-31。后续 agent 请先读本文，再读 [插件说明](Plugins/ShowMeWisp/README.md) 和 [Windows 调试说明](Plugins/ShowMeWisp/WINDOWS-DEBUG.zh-CN.md)。
+
+## ShowMeWisp 支持 Crimson Wildwood（2026-12-31）
+
+- [x] 本机 PoE2 资源索引确认 wisp_blood_sml/med/big.ao，添加血色幽火独立颜色、缩放和连线。Chests.datc64 确认 ConquerorsVampireOmenChest 对应 OmenShrineVampiric 模型，标注“血色预兆祭坛”。OmenChest 与 LandmarkOmenChest 标注“预兆祭坛”。沿用宝箱开启状态与地面框，无核心修改。
+- [x] ShowMeWisp 127 项回归通过。rebuild-test.ps1 部署成功，0 错误、4 警告。Test 通过 25 项插件加载与接口检查，ShowMeWisp DLL 哈希与构建一致，插件个人设置哈希不变。
+- [ ] 待在 Crimson Wildwood 实测 awake 实体、红色幽火三档与连线、祭坛标签和开启后隐藏。若仍缺失，使用插件一次性对比 awake / sleeping，关键字 Azmeri。
 
 ## 同步 GameHelper 1.6.1（2026-12-30）
 

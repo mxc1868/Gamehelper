@@ -36,6 +36,7 @@ namespace ShowMeWisp
         public Vector4 Yellow = new(1, 0.9f, 0.1f, 1);
         public Vector4 Purple = new(0.75f, 0.25f, 1, 1);
         public Vector4 Sacred = new(1, 0.5f, 0, 1);
+        public Vector4 Blood = new(1, 0.08f, 0.22f, 1);
         public int SacredColorVersion;
         public Vector4 Chest = Vector4.One;
 
@@ -66,6 +67,7 @@ namespace ShowMeWisp
             this.Yellow = Color(this.Yellow);
             this.Purple = Color(this.Purple);
             this.Sacred = Color(this.Sacred);
+            this.Blood = Color(this.Blood);
             this.Chest = Color(this.Chest);
         }
 

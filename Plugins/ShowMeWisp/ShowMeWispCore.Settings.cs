@@ -40,6 +40,7 @@ namespace ShowMeWisp
             ImGui.ColorEdit4(this.Label("settings.yellow", "Yellow wisps"), ref this.Settings.Yellow);
             ImGui.ColorEdit4(this.Label("settings.purple", "Purple wisps"), ref this.Settings.Purple);
             ImGui.ColorEdit4(this.Label("settings.sacred", "Sacred wisps"), ref this.Settings.Sacred);
+            ImGui.ColorEdit4(this.Label("settings.blood", "Vampiric wisps"), ref this.Settings.Blood);
             ImGui.ColorEdit4(this.Label("settings.chest_color", "Chests"), ref this.Settings.Chest);
             this.Settings.Normalize();
 

@@ -32,7 +32,7 @@ const string resource = "Metadata/MiscellaneousObjects/Azmeri/AzmeriResource";
 foreach (var (suffix, kind) in new[]
 {
     ("_primal", WispKind.Blue), ("_warden", WispKind.Yellow),
-    ("_vodoo", WispKind.Purple), ("_sacred", WispKind.Sacred),
+    ("_vodoo", WispKind.Purple), ("_sacred", WispKind.Sacred), ("_blood", WispKind.Blood),
 })
     Check("shared metadata classified using " + suffix,
         WispClassifier.Classify(resource, "Metadata/Effects/wisp" + suffix)?.Kind == kind);
@@ -42,6 +42,14 @@ Check("next snapshot can resolve a late model", WispClassifier.Classify(resource
 Check("ritual wisps are not Wildwood resources", WispClassifier.Classify("Metadata/Monsters/LeagueRitual/RitualWispDaemon", "wisp_primal") == null);
 Check("irrelevant Azmeri objects excluded", WispClassifier.Classify("Metadata/MiscellaneousObjects/Azmeri/Unrelated", "") == null);
 Check("omen chest participates in opened-state handling", WispClassifier.Classify("Metadata/Chests/LeagueAzmeri/OmenChest", "")?.Kind == WispKind.Chest);
+foreach (var (name, key) in new[] { ("OmenChest", "marker.omen"), ("LandmarkOmenChest", "marker.omen"),
+    ("ConquerorsVampireOmenChest", "marker.vampiricOmen") })
+{
+    var path = "Metadata/Chests/LeagueAzmeri/" + name;
+    var altar = WispClassifier.Classify(path, "");
+    Check(name + " has an altar label and uses opened state", WispClassifier.IsCandidate(path) &&
+        altar is { Kind: WispKind.Chest } && altar.Value.LabelKey == key && altar.Value.Label.Contains("Altar"));
+}
 Check("harvest has a readable event label", WispClassifier.Classify("Metadata/NPC/League/Affliction/GlyphsHarvestTree", "")?.Label == "Harvest");
 Check("merchant paths supported", WispClassifier.Classify("Metadata/MiscellaneousObjects/Azmeri/UniqueDealer", "")?.Kind == WispKind.Dealer);
 Check("candidate filter includes NPC merchants", WispClassifier.IsCandidate("Metadata/NPC/Azmeri/UniqueDealer"));
@@ -50,7 +58,7 @@ Check("activation belongs to wells, altars and converters", WispClassifier.UsesA
 // Model family retained in the user's saved Windows implementation. Its handoff
 // records blue/yellow live samples; purple/sacred cases below remain synthetic.
 const string modelDirectory = "Metadata/Effects/Spells/monsters_effects/League_Azmeri/resources/wisp_doodads/";
-foreach (var (colour, expectedKind) in new[] { ("primal", WispKind.Blue), ("warden", WispKind.Yellow), ("vodoo", WispKind.Purple), ("sacred", WispKind.Sacred) })
+foreach (var (colour, expectedKind) in new[] { ("primal", WispKind.Blue), ("warden", WispKind.Yellow), ("vodoo", WispKind.Purple), ("sacred", WispKind.Sacred), ("blood", WispKind.Blood) })
 foreach (var (suffix, expectedSize) in new[] { ("_sml", WispSize.Small), ("_med", WispSize.Medium), ("_big", WispSize.Big), ("", WispSize.Unknown) })
 {
     var model = modelDirectory + "wisp_" + colour + suffix + ".ao";
@@ -96,6 +104,7 @@ Check("ID gap does not connect", Links(Item(1), Item(3, x: 10)) == 0);
 Check("colors do not cross-connect", Links(Item(1), Item(2, WispKind.Purple, 10)) == 0);
 Check("distance limit is strict", Links(Item(1), Item(2, x: 30)) == 0);
 Check("consumed wisps do not connect", Links(Item(1), Item(2, x: 10, consumed: true)) == 0);
+Check("blood trails stay separate", Links(Item(1, WispKind.Blood), Item(2, WispKind.Blood, 10), Item(3, WispKind.Sacred, 15)) == 1);
 Check("unknown colors do not connect", Links(Item(1, WispKind.UnknownResource), Item(2, WispKind.UnknownResource, 10)) == 0);
 Check("non-resource IDs do not connect", Links(Item(1, WispKind.Chest), Item(2, WispKind.Chest, 10)) == 0);
 Check("uint wraparound is not adjacency", Links(Item(uint.MaxValue), Item(0, x: 10)) == 0);

@@ -190,6 +190,7 @@ namespace ShowMeWisp
             WispKind.Yellow => settings.Yellow,
             WispKind.Purple => settings.Purple,
             WispKind.Sacred => settings.Sacred,
+            WispKind.Blood => settings.Blood,
             WispKind.Chest => settings.Chest,
             WispKind.UnknownResource => new(0.6f, 0.6f, 0.6f, 1),
             WispKind.FuelRefill => new(0.3f, 1, 0.3f, 1),

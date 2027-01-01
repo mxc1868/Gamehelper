@@ -6,7 +6,7 @@ GameHelper 原生幽火插件，功能参考 [exCore2/WhereTheWispsAt 的 PoE2 �
 
 ## 当前功能
 
-- 蓝、黄、紫、神圣幽火的大地图标记，以及可选的小地图和地面标记。
+- 蓝、黄、紫、神圣、血色幽火的大地图标记，以及可选的小地图和地面标记。
 - Small / Medium / Big 幽火使用不同大小的方框，大地图、小地图与开启后的地面框共用三档倍率。
 - 同色、连续实体 ID 且距离小于阈值的连线；这是局部轨迹提示，不是完整寻路。
 - 照明弹、燃料补给、井、祭坛、转换器、商人、宝箱和事件标签。
@@ -47,7 +47,7 @@ python3 scripts/package-wisps.py
 
 ### 幽火方框大小
 
-当前 fork 原先只有统一的 `MarkerSize` / `GroundWidth` / `GroundHeight`。本次从用户保留的旧 Windows 插件源码和交接记录恢复模型规则：只识别 `Metadata/Effects/Spells/monsters_effects/League_Azmeri/resources/wisp_doodads/wisp_` 下四种颜色的 `.ao` 模型，`_sml` / `_med` / `_big` 对应 Small / Medium / Big。无后缀保持 Unknown 和基础尺寸；其他目录、未知颜色、未知后缀不猜测大小。旧记录报告蓝/黄三档实机样本，紫/神圣仍仅有规则与合成测试；本次未在当前游戏重新验证。
+当前 fork 原先只有统一的 `MarkerSize` / `GroundWidth` / `GroundHeight`。本次从用户保留的旧 Windows 插件源码和交接记录恢复模型规则：只识别 `Metadata/Effects/Spells/monsters_effects/League_Azmeri/resources/wisp_doodads/wisp_` 下五种颜色的 `.ao` 模型，`_sml` / `_med` / `_big` 对应 Small / Medium / Big。无后缀保持 Unknown 和基础尺寸；其他目录、未知颜色、未知后缀不猜测大小。旧记录报告蓝/黄三档实机样本，紫/神圣仍仅有规则与合成测试；本次未在当前游戏重新验证。
 
 | 幽火大小 | 默认倍率 | 默认地图边长 | 默认地面框（宽 × 深 × 高） |
 | --- | --- | --- | --- |
@@ -62,9 +62,11 @@ python3 scripts/package-wisps.py
 
 插件通过新增的 `AreaInstance.ScanEntities(EntityScanSource.Awake, ...)` 遍历当前 awake 实体树，不受默认视觉 ID 过滤影响。先按 metadata 过滤，再为目标建立新的实体与组件对象；不会修改全局 `ProcessAllRenderableEntities` 设置，也不会沿用停更的组件缓存。定时采集会重新尝试读取首次未就绪的 Animated 路径。
 
+Crimson Wildwood 血色幽火默认红色，可单独调色。开启地图标签后，ConquerorsVampireOmenChest 显示为“血色预兆祭坛”，OmenChest 和 LandmarkOmenChest 显示为“预兆祭坛”。三者均按宝箱开启状态隐藏，地面框沿用宝箱设置。
+
 Sacred Wisp（神圣幽火）默认颜色为橙色（RGBA `1, 0.5, 0, 1`）。旧配置中的默认白色在首次加载新版时迁移为橙色，其他自定义颜色保留；迁移后仍可在设置中调整。
 
-颜色优先读取 Animated 子实体路径的 `_primal`、`_warden`、`_vodoo`、`_sacred`；共享 `AzmeriResourceBase` 无颜色时，使用上述严格限定的 ModelPath 家族。未知路径显示灰色 `?`。颜色与大小分别记录，不从颜色推断大小。
+颜色优先读取 Animated 子实体路径的 `_primal`、`_warden`、`_vodoo`、`_sacred`、`_blood`；共享 `AzmeriResourceBase` 无颜色时，使用上述严格限定的 ModelPath 家族。未知路径显示灰色 `?`。颜色与大小分别记录，不从颜色推断大小。
 
 只展示本次读到的有效目标，不推断未加载区域，不自动扫描 sleeping 实体树；只有明确点击一次性诊断按钮才进行 awake / sleeping 对比，探测结果不进入渲染。若游戏将目标移至其他实体源，需要先用实际样本验证再扩展。读取失败导致目标暂时消失时，不将其记录为已采集。对象状态读取不可用时不会假定其已使用，设置页面会统计这类样本。
 
@@ -72,7 +74,7 @@ Sacred Wisp（神圣幽火）默认颜色为橙色（RGBA `1, 0.5, 0, 1`）。�
 
 ## Windows 实机验收
 
-1. 进入有幽火的区域，打开大地图，检查四种颜色和灰色未知标记；比较实际目标数和匹配数。
+1. 进入有幽火的区域，打开大地图，检查五种颜色和灰色未知标记；比较实际目标数和匹配数。
 2. 分别缩放、拖动地图、改变窗口尺寸，检查标记位置；需要时调整插件的地图校正值。
 3. 采集幽火、开箱、激活井或祭坛，检查下一次采集后相应标记消失；离开范围后不应留下伪造的历史连线。
 4. 切图、回到同一区域、关闭游戏、禁用/重新启用插件，检查没有跨场景残留。

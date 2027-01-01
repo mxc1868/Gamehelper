@@ -8,7 +8,7 @@ namespace ShowMeWisp
     public enum WispKind
     {
         UnknownResource, Blue, Yellow, Purple, Sacred, Chest, LightBomb, Well,
-        FuelRefill, Altar, DustConverter, Dealer, Encounter,
+        FuelRefill, Altar, DustConverter, Dealer, Encounter, Blood,
     }
 
     public enum WispSize { Unknown, Small, Medium, Big }
@@ -41,6 +41,7 @@ namespace ShowMeWisp
                 var kind = animatedPath.Contains("_primal", StringComparison.OrdinalIgnoreCase) ? WispKind.Blue :
                     animatedPath.Contains("_warden", StringComparison.OrdinalIgnoreCase) ? WispKind.Yellow :
                     animatedPath.Contains("_vodoo", StringComparison.OrdinalIgnoreCase) ? WispKind.Purple :
+                    animatedPath.Contains("_blood", StringComparison.OrdinalIgnoreCase) ? WispKind.Blood :
                     animatedPath.Contains("_sacred", StringComparison.OrdinalIgnoreCase) ? WispKind.Sacred :
                     WispKind.UnknownResource;
                 var model = ClassifyResourceModel(modelPath);
@@ -54,8 +55,11 @@ namespace ShowMeWisp
                 return new(WispKind.DustConverter, "marker.converter", "Dust converter");
             if (metadata.Contains("Azmeri/UniqueDealer", StringComparison.Ordinal))
                 return new(WispKind.Dealer, "marker.dealer", "Trader");
-            if (metadata == "Metadata/Chests/LeagueAzmeri/OmenChest")
-                return new(WispKind.Chest, "marker.omen", "Omen chest");
+            // Omen altars use Chest.IsOpened, including the Crimson Wildwood variant.
+            if (metadata == "Metadata/Chests/LeagueAzmeri/ConquerorsVampireOmenChest")
+                return new(WispKind.Chest, "marker.vampiricOmen", "Vampiric Omen Altar");
+            if (metadata is "Metadata/Chests/LeagueAzmeri/OmenChest" or "Metadata/Chests/LeagueAzmeri/LandmarkOmenChest")
+                return new(WispKind.Chest, "marker.omen", "Omen Altar");
             if (metadata.StartsWith("Metadata/Chests/LeagueAzmeri/", StringComparison.Ordinal))
                 return new(WispKind.Chest);
 
@@ -89,6 +93,7 @@ namespace ShowMeWisp
                 "warden" => WispKind.Yellow,
                 "vodoo" => WispKind.Purple,
                 "sacred" => WispKind.Sacred,
+                "blood" => WispKind.Blood,
                 _ => WispKind.UnknownResource,
             };
             var size = kind == WispKind.UnknownResource || parts.Length == 1 ? WispSize.Unknown : parts[1] switch
@@ -102,7 +107,7 @@ namespace ShowMeWisp
         }
 
         public static bool IsResource(WispKind kind) => kind is WispKind.Blue or WispKind.Yellow or
-            WispKind.Purple or WispKind.Sacred or WispKind.UnknownResource;
+            WispKind.Purple or WispKind.Sacred or WispKind.Blood or WispKind.UnknownResource;
 
         public static bool UsesActivation(WispKind kind) => kind is WispKind.Well or WispKind.Altar or WispKind.DustConverter;
     }
