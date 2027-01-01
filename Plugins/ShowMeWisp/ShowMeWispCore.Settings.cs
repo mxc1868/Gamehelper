@@ -16,6 +16,12 @@ namespace ShowMeWisp
             ImGui.Checkbox(this.Label("settings.unknown", "Show unidentified wisps in grey"), ref this.Settings.ShowUnknownResources);
             ImGui.Checkbox(this.Label("settings.ground", "Draw wisps on the ground"), ref this.Settings.DrawGround);
             ImGui.Checkbox(this.Label("settings.chests", "Draw nearby chest bounds"), ref this.Settings.DrawChestGround);
+            ImGui.Checkbox(this.Label("settings.distant_altars", "Scan for distant Wildwood altars"), ref this.Settings.FindDistantAltars);
+            ImGui.Checkbox(this.Label("settings.altar_log", "Log altar terrain locally"), ref this.Settings.LogAltarTerrain);
+            if (this.survey.Error != null) ImGui.TextWrapped(this.survey.Error);
+            ImGui.Checkbox(this.Label("settings.altar_ground", "Highlight altars in the world"), ref this.Settings.DrawAltarGround);
+            ImGui.SliderFloat(this.Label("settings.altar_size", "Altar marker size"), ref this.Settings.AltarMarkerSize, 8, 60);
+            ImGui.ColorEdit4(this.Label("settings.altar_color", "Altar highlight"), ref this.Settings.AltarColor);
             ImGui.Checkbox(this.Label("settings.foreground", "Hide while game is unfocused"), ref this.Settings.HideWhenUnfocused);
             ImGui.Checkbox(this.Label("settings.panels", "Hide while game panels are open"), ref this.Settings.HideWhenPanelsOpen);
             ImGui.Checkbox(this.Label("settings.coop", "Center map on both local co-op players"), ref this.Settings.FollowCoopCenter);

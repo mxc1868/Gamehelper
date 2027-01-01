@@ -8,6 +8,7 @@ namespace ShowMeWisp
     using System.IO;
     using System.Linq;
     using System.Numerics;
+    using System.Threading.Tasks;
     using Coroutine;
     using GameHelper;
     using GameHelper.CoroutineEvents;
@@ -24,6 +25,13 @@ namespace ShowMeWisp
         private ActiveCoroutine? gameClosed;
         private ActiveCoroutine? debugTick;
         private WispObservation[] observations = [];
+        private AltarSnapshot altars = new();
+        private sealed record AltarResult(WispObservation[] Items, string? Error = null);
+        private Task<AltarResult>? altarScan;
+        private AltarSurvey survey = new();
+        private int altarGeneration;
+        private long nextAltarScan;
+        private bool wildwood;
         private IntPtr areaAddress;
         private string areaHash = string.Empty;
         private long nextScan;
@@ -75,6 +83,10 @@ namespace ShowMeWisp
         {
             this.Remember("reset", new { PreviousAreaHash = this.areaHash, PreviousGeneration = this.generation });
             this.generation++;
+            this.altars = new();
+            this.survey = new();
+            this.wildwood = false;
+            this.nextAltarScan = 0;
             this.observations = [];
             this.areaAddress = IntPtr.Zero;
             this.areaHash = string.Empty;
@@ -142,6 +154,8 @@ namespace ShowMeWisp
                 this.Reset();
                 this.areaAddress = area.Address;
                 this.areaHash = area.AreaHash;
+                this.wildwood = area.TgtTilesLocations.Keys.Any(k =>
+                    k.Contains("/Woods/AzmeriLeague/", StringComparison.OrdinalIgnoreCase));
             }
 
             // Explicit diagnostics continue while inspecting settings; normal rendering keeps its gates.
@@ -189,8 +203,11 @@ namespace ShowMeWisp
                     freshSnapshot = this.NewApiSnapshot("fresh_entity_scan", area, report.Stages);
                 }
                 var samples = new ConcurrentDictionary<uint, WispObservation>();
+                var signal = 0;
                 area.ScanEntities(EntityScanSource.Awake, WispClassifier.IsCandidate, (_, entity) =>
                 {
+                    if (WispClassifier.IsWildwoodSignal(entity.Path))
+                        System.Threading.Interlocked.Exchange(ref signal, 1);
                     WispApiEntity? evidence = null;
                     if (freshSnapshot?.Reserve() == true)
                     {
@@ -221,8 +238,12 @@ namespace ShowMeWisp
                     return;
                 }
 
-                // Replace the entire snapshot: disappearing IDs and reused slots do not leave trails.
-                var updated = samples.Values.OrderBy(x => x.Id).ToArray();
+                this.wildwood |= signal != 0 || Core.States.InGameStateObject.CurrentWorldInstance.AreaDetails.Id == "MapUniqueWildwood";
+                var sleeping = this.RefreshAltars(area, report.Stages);
+                var awake = samples.Values.ToArray();
+                var updated = this.altars.Merge(awake, Environment.TickCount64);
+                if (this.wildwood && this.Settings.LogAltarTerrain)
+                    this.LogAltars(area, awake, sleeping);
                 this.RecordChanges(updated);
                 this.observations = updated;
                 report.Observations = updated.Length;
@@ -252,6 +273,73 @@ namespace ShowMeWisp
                 this.nextScan = Environment.TickCount64 + Math.Max(this.Settings.ScanIntervalMs,
                     (long)Math.Min(5000, Math.Ceiling(this.scanMilliseconds * 4)));
             }
+        }
+
+        private void LogAltars(AreaInstance area, WispObservation[] awake, AltarResult? sleeping)
+        {
+            try
+            {
+                Vector2? position = null;
+                if (area.Player.TryGetComponent<Render>(out var player) && player.IsParentValid(area.Player.Address))
+                {
+                    var grid = new Vector2(player.GridPosition.X, player.GridPosition.Y);
+                    if (WispRenderer.IsFinite(grid)) position = grid;
+                }
+                this.survey.Record(Path.Join(this.DiagnosticsDirectory, "altars"),
+                    Core.States.InGameStateObject.CurrentWorldInstance.AreaDetails.Id, this.areaHash,
+                    GameOffsets.Objects.States.InGameState.TileStructure.TileToGridConversion,
+                    area.TgtTilesLocations, position, awake, sleeping?.Items, sleeping?.Error);
+            }
+            catch (Exception ex) { Debug.WriteLine(ex); }
+        }
+
+        private AltarResult? RefreshAltars(AreaInstance area, EntityScanDiagnostics stages)
+        {
+            var now = Environment.TickCount64;
+            AltarResult? result = null;
+            if (!this.Settings.FindDistantAltars || !this.wildwood)
+            {
+                this.altars.Replace([], now);
+                this.altarGeneration = -1;
+                return null;
+            }
+
+            if (this.altarScan is { IsCompleted: true } finished)
+            {
+                this.altarScan = null;
+                if (this.altarGeneration == this.generation)
+                {
+                    result = finished.GetAwaiter().GetResult();
+                    this.altars.Replace(result.Items, now);
+                    stages.Record("sleeping_altars", detail: result.Error ?? result.Items.Length.ToString());
+                }
+            }
+            if (this.altarScan != null || now < this.nextAltarScan) return result;
+            this.nextAltarScan = now + 2000;
+            this.altarGeneration = this.generation;
+            var address = this.areaAddress;
+            var hash = this.areaHash;
+            // Follow Radar's background scan pattern. Never mutate the live snapshot on worker threads.
+            this.altarScan = Task.Run<AltarResult>(() =>
+            {
+                try
+                {
+                    if (area.Address != address || area.AreaHash != hash) return new AltarResult([], "Area changed");
+                    var results = new ConcurrentBag<WispObservation>();
+                    var diagnostics = new EntityScanDiagnostics(0);
+                    area.ScanSleepingEntities(WispClassifier.IsAltarPath, (_, entity) =>
+                    {
+                        if (ReadObservation(entity, diagnostics) is { } item) results.Add(item);
+                    });
+                    return area.Address == address && area.AreaHash == hash
+                        ? new AltarResult(results.ToArray()) : new AltarResult([], "Area changed");
+                }
+                catch (Exception ex)
+                {
+                    return new AltarResult([], ex.GetType().Name);
+                }
+            });
+            return result;
         }
 
         private static WispObservation? ReadObservation(Entity entity, EntityScanDiagnostics diagnostics,

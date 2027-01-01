@@ -98,6 +98,29 @@ WispObservation Item(uint id, WispKind kind = WispKind.Blue, float x = 0, bool c
 Check("ground boxes use the same Small scale", WispBoxSizing.GroundSize(Item(1) with { Classification = smallBox }, boxSettings) == new Vector3(18, 18, 6));
 Check("ground boxes use the same Big scale", WispBoxSizing.GroundSize(Item(1) with { Classification = bigBox }, boxSettings) == new Vector3(48, 48, 16));
 Check("chest ground bounds are preserved", WispBoxSizing.GroundSize(Item(1, WispKind.Chest) with { Bounds = new(12, 23, 34) }, boxSettings) == new Vector3(12, 23, 34));
+const string bloodAltarPath = "Metadata/Chests/LeagueAzmeri/ConquerorsVampireOmenChest";
+var bloodAltar = Item(42, WispKind.Chest, 100) with
+{
+    Metadata = bloodAltarPath, Classification = WispClassifier.Classify(bloodAltarPath, "")!.Value,
+    Bounds = new(float.NaN, 0, 0)
+};
+Check("altar scan accepts portal signals and ignores other chests",
+    WispClassifier.IsWildwoodSignal("Metadata/Terrain/Leagues/Azmeri/Objects/WildwoodEntrancePortalBlood") &&
+    WispClassifier.IsAltarPath(bloodAltarPath) && !WispClassifier.IsAltarPath("Metadata/Chests/LeagueAzmeri/OtherChest"));
+Check("sacrifice altars share the highlight", WispClassifier.IsAltar(new(WispKind.Altar)) &&
+    WispClassifier.IsAltarPath("Metadata/MiscellaneousObjects/Azmeri/SacrificeAltarObjects/Altar"));
+boxSettings.DrawLabels = false;
+Check("altar marker size is independent of labels and wisps", WispBoxSizing.MapSize(bloodAltar.Classification, boxSettings) == 18);
+Check("invalid altar bounds have a visible fallback", WispBoxSizing.GroundSize(bloodAltar, boxSettings) == new Vector3(50, 50, 75));
+var snapshot = new AltarSnapshot();
+snapshot.Replace([bloodAltar], 0);
+Check("distant altars are shown and drawn last", snapshot.Merge([Item(99)], 1).Last() == bloodAltar);
+Check("stale sleeping data expires", snapshot.Merge([], 5000).Length == 0);
+snapshot.Replace([bloodAltar], 6000);
+var opened = bloodAltar with { Consumed = true };
+Check("awake state wins over distant duplicate", snapshot.Merge([opened], 6001).Single() == opened);
+Check("opened altar does not reappear after leaving the awake radius", snapshot.Merge([], 6002).Length == 0);
+Check("new area can reuse the same altar ID", new AltarSnapshot().Merge([bloodAltar], 6003).Single() == bloodAltar);
 int Links(params WispObservation[] items) => WispTrails.Build(items, 30).Count();
 Check("unordered input connects consecutive IDs", Links(Item(3, x: 20), Item(1), Item(2, x: 10)) == 2);
 Check("ID gap does not connect", Links(Item(1), Item(3, x: 10)) == 0);
@@ -149,6 +172,20 @@ var temp = Path.Join(Path.GetTempPath(), "wisps-tests-" + Guid.NewGuid().ToStrin
 try
 {
     Directory.CreateDirectory(temp);
+    var survey = new AltarSurvey();
+    var tiles = new Dictionary<string, List<Vector2>> { ["Feature.tdtx:1-y:2"] = [new(92, 0), new(230, 0)] };
+    survey.Record(temp, "Map", "hash", 23, tiles, Vector2.Zero, [], [bloodAltar], null);
+    survey.Record(temp, "Map", "hash", 23, tiles, new(90, 0), [bloodAltar], [bloodAltar], null);
+    survey.Record(temp, "Map", "hash", 23, tiles, new(90, 0), [opened], null, null);
+    var records = File.ReadLines(Directory.GetFiles(temp, "altars-*.jsonl").Single())
+        .Select(line => System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(line)).ToArray();
+    Check("terrain includes repeated tiles once per area", survey.Error == null &&
+        records.Single(x => x.GetProperty("type").GetString() == "terrain").GetProperty("data").GetProperty("Feature.tdtx:1-y:2").GetArrayLength() == 2);
+    var events = records.Where(x => x.GetProperty("type").GetString() == "altar").Select(x => x.GetProperty("data")).ToArray();
+    Check("survey distinguishes distant and nearby sightings and activation", events.Length == 3 &&
+        events[0].GetProperty("source").GetString() == "sleeping" && events[0].GetProperty("distance").GetSingle() == 100 &&
+        events[1].GetProperty("source").GetString() == "awake" && events[2].GetProperty("Consumed").GetBoolean());
+    Check("visited cells deduplicate", records.Count(x => x.GetProperty("type").GetString() == "visited") == 2);
     var pluginRoot = Path.Join(temp, "Plugins");
     var oldPlugin = new DirectoryInfo(Path.Join(pluginRoot, "WhereTheWispsAt"));
     var newPlugin = Path.Join(pluginRoot, "ShowMeWisp");

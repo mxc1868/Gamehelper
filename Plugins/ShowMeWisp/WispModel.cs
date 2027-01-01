@@ -23,6 +23,20 @@ namespace ShowMeWisp
     public static class WispClassifier
     {
         private const string ResourcePrefix = "Metadata/MiscellaneousObjects/Azmeri/AzmeriResource";
+        private const string Omen = "Metadata/Chests/LeagueAzmeri/OmenChest";
+        private const string Landmark = "Metadata/Chests/LeagueAzmeri/LandmarkOmenChest";
+        private const string Vampiric = "Metadata/Chests/LeagueAzmeri/ConquerorsVampireOmenChest";
+
+        public static bool IsAltarPath(string path) => path is Omen or Landmark or Vampiric ||
+            path.Contains("Azmeri/SacrificeAltarObjects", StringComparison.Ordinal);
+
+        public static bool IsAltar(WispClassification value) => value.Kind == WispKind.Altar ||
+            (value.Kind == WispKind.Chest && value.LabelKey is "marker.omen" or "marker.vampiricOmen");
+
+        public static bool IsWildwoodSignal(string path) => path.StartsWith(ResourcePrefix, StringComparison.Ordinal) ||
+            path.StartsWith("Metadata/Terrain/Leagues/Azmeri/Objects/WildwoodEntrancePortal", StringComparison.Ordinal) ||
+            path is "Metadata/MiscellaneousObjects/Azmeri/AzmeriLightBomb" or "Metadata/MiscellaneousObjects/Azmeri/AzmeriFuelResupply" ||
+            IsAltarPath(path);
         private const string ResourceModelPrefix = "Metadata/Effects/Spells/monsters_effects/League_Azmeri/resources/wisp_doodads/wisp_";
 
         public static bool IsCandidate(string path) =>
@@ -56,9 +70,9 @@ namespace ShowMeWisp
             if (metadata.Contains("Azmeri/UniqueDealer", StringComparison.Ordinal))
                 return new(WispKind.Dealer, "marker.dealer", "Trader");
             // Omen altars use Chest.IsOpened, including the Crimson Wildwood variant.
-            if (metadata == "Metadata/Chests/LeagueAzmeri/ConquerorsVampireOmenChest")
+            if (metadata == Vampiric)
                 return new(WispKind.Chest, "marker.vampiricOmen", "Vampiric Omen Altar");
-            if (metadata is "Metadata/Chests/LeagueAzmeri/OmenChest" or "Metadata/Chests/LeagueAzmeri/LandmarkOmenChest")
+            if (metadata is Omen or Landmark)
                 return new(WispKind.Chest, "marker.omen", "Omen Altar");
             if (metadata.StartsWith("Metadata/Chests/LeagueAzmeri/", StringComparison.Ordinal))
                 return new(WispKind.Chest);
@@ -110,6 +124,36 @@ namespace ShowMeWisp
             WispKind.Purple or WispKind.Sacred or WispKind.Blood or WispKind.UnknownResource;
 
         public static bool UsesActivation(WispKind kind) => kind is WispKind.Well or WispKind.Altar or WispKind.DustConverter;
+    }
+
+    internal sealed class AltarSnapshot
+    {
+        private readonly HashSet<(string Path, uint Id)> consumed = new();
+        private WispObservation[] distant = [];
+        private long expires;
+
+        public void Replace(WispObservation[] items, long now)
+        {
+            this.distant = items;
+            this.expires = now + 5000;
+        }
+
+        public WispObservation[] Merge(WispObservation[] awake, long now)
+        {
+            foreach (var item in awake.Concat(this.distant))
+                if (item.Consumed && WispClassifier.IsAltar(item.Classification))
+                    this.consumed.Add((item.Metadata, item.Id));
+
+            // An awake reading (including an opened chest) supersedes a sleeping copy.
+            var result = awake.ToList();
+            if (now < this.expires)
+                foreach (var item in this.distant)
+                    if (!item.Consumed && !this.consumed.Contains((item.Metadata, item.Id)) &&
+                        !result.Any(x => x.Id == item.Id || x.Address == item.Address))
+                        result.Add(item);
+
+            return result.OrderBy(x => WispClassifier.IsAltar(x.Classification)).ThenBy(x => x.Id).ToArray();
+        }
     }
 
     public static class WispTrails

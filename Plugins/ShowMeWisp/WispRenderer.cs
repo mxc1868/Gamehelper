@@ -67,15 +67,19 @@ namespace ShowMeWisp
 
             if (report != null) report.Values["GroundEnabled"] = settings.DrawGround;
             if (report != null) report.Values["ChestGroundEnabled"] = settings.DrawChestGround;
-            if (!settings.DrawGround && !settings.DrawChestGround) return;
+            if (!settings.DrawGround && !settings.DrawChestGround && !settings.DrawAltarGround) return;
             draw.PushClipRect(Vector2.Zero, screenSize, true);
             try
             {
                 foreach (var item in visible)
                 {
                     var kind = item.Classification.Kind;
-                    var isChest = kind == WispKind.Chest;
-                    if (isChest)
+                    var altar = WispClassifier.IsAltar(item.Classification);
+                    if (altar)
+                    {
+                        if (!settings.DrawAltarGround) continue;
+                    }
+                    else if (kind == WispKind.Chest)
                     {
                         if (!settings.DrawChestGround || Vector2.Distance(item.GridPosition, origin) > settings.ChestDistance)
                         { report?.Stages.Record("ground_chest_hidden", sample: false); continue; }
@@ -87,10 +91,11 @@ namespace ShowMeWisp
                     if (!IsFinite(size) || size.X <= 0 || size.Y <= 0 || size.Z <= 0 ||
                         size.X > 1000 || size.Y > 1000 || size.Z > 1000)
                     { report?.Stages.Record("ground_bounds_invalid", item.Id, item.Address, item.Metadata, size.ToString()); continue; }
-                    var color = GetColor(kind, settings);
+                    var color = altar ? settings.AltarColor : GetColor(kind, settings);
+                    var outline = altar ? ImGuiHelper.Color(color) : 0u;
                     color.W *= settings.GroundOpacity;
                     var submitted = DrawBox(draw, state.CurrentWorldInstance, item.WorldPosition, item.TerrainHeight, size, screenSize,
-                        ImGuiHelper.Color(color));
+                        ImGuiHelper.Color(color), outline);
                     report?.Stages.Record(submitted ? "ground_box_submitted" : "ground_projection_rejected", item.Id, item.Address, item.Metadata,
                         $"WispSize={item.Classification.Size}; BoxSize={size}");
                 }
@@ -134,12 +139,20 @@ namespace ShowMeWisp
                     var position = Project(item);
                     if (!Inside(position))
                     { report?.Stages.Record(layer + (IsFinite(position) ? "_outside_clip" : "_projection_nonfinite"), item.Id, item.Address, item.Metadata, position.ToString()); continue; }
-                    var color = ImGuiHelper.Color(GetColor(item.Classification.Kind, settings));
+                    var altar = WispClassifier.IsAltar(item.Classification);
+                    var color = ImGuiHelper.Color(altar ? settings.AltarColor : GetColor(item.Classification.Kind, settings));
                     var markerSize = WispBoxSizing.MapSize(item.Classification, settings);
                     report?.Stages.Record(layer + "_marker_submitted", item.Id, item.Address, item.Metadata,
                         $"Position={position}; WispSize={item.Classification.Size}; BoxSize={markerSize}");
                     var half = new Vector2(markerSize / 2);
-                    draw.AddRectFilled(position - half, position + half, color);
+                    if (altar)
+                    {
+                        draw.AddRectFilled(position - half, position + half, 0xCF000000);
+                        var inset = half - new Vector2(1.5f);
+                        draw.AddRect(position - inset, position + inset, color, 0, ImDrawFlags.None, 2);
+                        draw.AddRectFilled(position - half * 0.33f, position + half * 0.33f, color);
+                    }
+                    else draw.AddRectFilled(position - half, position + half, color);
                     if (!settings.DrawLabels) continue;
                     var label = item.Classification.Kind == WispKind.UnknownResource ? "?" : item.Classification.Label;
                     if (!string.IsNullOrEmpty(item.Classification.LabelKey))
@@ -155,7 +168,7 @@ namespace ShowMeWisp
         }
 
         private static bool DrawBox(ImDrawListPtr draw, WorldData world, Vector3 position, float ground,
-            Vector3 size, Vector2 screenSize, uint color)
+            Vector3 size, Vector2 screenSize, uint color, uint outline)
         {
             Span<Vector2> points = stackalloc Vector2[8];
             for (var i = 0; i < 8; i++)
@@ -178,6 +191,13 @@ namespace ShowMeWisp
             draw.AddQuadFilled(points[1], points[3], points[7], points[5], color);
             draw.AddQuadFilled(points[3], points[2], points[6], points[7], color);
             draw.AddQuadFilled(points[2], points[0], points[4], points[6], color);
+            if (outline != 0)
+            {
+                // Each bit selects one axis of the box. Draw each edge once.
+                for (var i = 0; i < 8; i++)
+                    for (var axis = 1; axis <= 4; axis <<= 1)
+                        if ((i & axis) == 0) draw.AddLine(points[i], points[i | axis], outline, 2);
+            }
             return true;
         }
 

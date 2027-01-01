@@ -11,6 +11,11 @@ namespace ShowMeWisp
         public bool DrawMapLines = true;
         public bool DrawGround;
         public bool DrawChestGround = true;
+        public bool FindDistantAltars = true;
+        public bool LogAltarTerrain = true;
+        public bool DrawAltarGround = true;
+        public float AltarMarkerSize = 18;
+        public Vector4 AltarColor = new(0.1f, 1, 0.5f, 1);
         public bool DrawLabels = true;
         public bool ShowUnknownResources = true;
         public bool HideWhenUnfocused = true;
@@ -50,6 +55,8 @@ namespace ShowMeWisp
             }
             this.ScanIntervalMs = Math.Clamp(this.ScanIntervalMs, 100, 5000);
             this.MarkerSize = Clamp(this.MarkerSize, 1, 30, 5);
+            this.AltarMarkerSize = Clamp(this.AltarMarkerSize, 8, 60, 18);
+            this.AltarColor = Color(this.AltarColor);
             this.SmallWispScale = Clamp(this.SmallWispScale, 0.1f, 4, 0.6f);
             this.MediumWispScale = Clamp(this.MediumWispScale, 0.1f, 4, 1);
             this.BigWispScale = Clamp(this.BigWispScale, 0.1f, 4, 1.6f);

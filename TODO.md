@@ -1,6 +1,12 @@
 # GameHelper 插件：TODO 与接手上下文
 
-更新日期为 2026-12-31。后续 agent 请先读本文，再读 [插件说明](Plugins/ShowMeWisp/README.md) 和 [Windows 调试说明](Plugins/ShowMeWisp/WINDOWS-DEBUG.zh-CN.md)。
+更新日期为 2027-01-01。后续 agent 请先读本文，再读 [插件说明](Plugins/ShowMeWisp/README.md) 和 [Windows 调试说明](Plugins/ShowMeWisp/WINDOWS-DEBUG.zh-CN.md)。
+
+## ShowMeWisp 祭坛高亮及地形采样（2027-01-01）
+
+- [x] 预兆和献祭祭坛独立地图方框与场景立体框。复用 Radar 已有 ScanSleepingEntities 和 TgtTilesLocations，检测到幽林信号后后台扫描远处祭坛并自动记录地形。未改核心或 Radar。
+- [x] ShowMeWisp 139 项回归通过。rebuild-test.ps1 更新 Test，首次 0 错误、4 警告，最终增量构建 0 错误、0 警告。25 项加载与接口检查通过，插件 DLL 与构建一致，ShowMeWisp 配置哈希不变。
+- [ ] 用户跑几次后复盘 Test/Plugins/ShowMeWisp/diagnostics/altars/*.jsonl。按 areaHash 去重并区分血色幽火，比较 awake / sleeping 首次发现距离、地形键及相对偏移、同键已到访位置的漏报和误报。未验证实机显示、远距实体可见性或固定地形关联，不提前标记猜测位置。
 
 ## ShowMeWisp 支持 Crimson Wildwood（2026-12-31）
 
