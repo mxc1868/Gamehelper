@@ -2,11 +2,17 @@
 
 更新日期为 2027-01-01。后续 agent 请先读本文，再读 [插件说明](Plugins/ShowMeWisp/README.md) 和 [Windows 调试说明](Plugins/ShowMeWisp/WINDOWS-DEBUG.zh-CN.md)。
 
+## ShowMeWisp 两次血色幽林复盘与卡顿排查（2027-01-01）
+
+- [x] MapSavanna 3DADF39F 和 MapBluff D824DE34 均有血色幽火，每图 1 个普通、1 个血色预兆祭坛。4 个均先由 awake 发现，其中第一图血色祭坛首次读取已开启。38 次 sleeping 结果没有提前定位。地块为 Blank 两次、forced_blank 和 CvMM_01 各一次，无稳定唯一键。旧日志中第二图相邻 sleeping 结果最长相隔 51.278 秒，不能据此推断帧停顿时长。
+- [x] 常规 awake 扫描与有界串行日志写入移到后台，近处结果按区域和代次校验。远处改用 fork 已有 ScanEntities 路径预筛选，完成后按耗时退避。未改 Radar 和核心。144 项回归、25 项 Test 加载与接口检查通过。rebuild-test.ps1 0 错误、4 警告，插件 DLL 与输出一致，配置哈希不变。部署清理 diagnostics，已从 artifacts/diagnostics/wisp-lag-20270101 恢复 5 份日志并核对哈希。后续重建前注意备份新日志。
+- [ ] 待游戏内复测，比较新日志 timing 中 AwakeMs、SleepingMs、UpdateGapMs、MaxFrameGapMs。仅在后续样本支持时再考虑固定地形预报。
+
 ## ShowMeWisp 祭坛高亮及地形采样（2027-01-01）
 
 - [x] 预兆和献祭祭坛独立地图方框与场景立体框。复用 Radar 已有 ScanSleepingEntities 和 TgtTilesLocations，检测到幽林信号后后台扫描远处祭坛并自动记录地形。未改核心或 Radar。
 - [x] ShowMeWisp 139 项回归通过。rebuild-test.ps1 更新 Test，首次 0 错误、4 警告，最终增量构建 0 错误、0 警告。25 项加载与接口检查通过，插件 DLL 与构建一致，ShowMeWisp 配置哈希不变。
-- [ ] 用户跑几次后复盘 Test/Plugins/ShowMeWisp/diagnostics/altars/*.jsonl。按 areaHash 去重并区分血色幽火，比较 awake / sleeping 首次发现距离、地形键及相对偏移、同键已到访位置的漏报和误报。未验证实机显示、远距实体可见性或固定地形关联，不提前标记猜测位置。
+- [x] 已按区域哈希复盘两次血色幽林，见上方记录。
 
 ## ShowMeWisp 支持 Crimson Wildwood（2026-12-31）
 

@@ -128,6 +128,9 @@ namespace ShowMeWisp
 
     internal sealed class AltarSnapshot
     {
+        // Wait after completion, not launch. A slow map must not keep the worker busy continuously.
+        internal static long Cooldown(long durationMs) => Math.Clamp(durationMs * 10, 3000, 60000);
+
         private readonly HashSet<(string Path, uint Id)> consumed = new();
         private WispObservation[] distant = [];
         private long expires;

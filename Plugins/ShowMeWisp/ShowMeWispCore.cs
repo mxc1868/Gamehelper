@@ -26,7 +26,13 @@ namespace ShowMeWisp
         private ActiveCoroutine? debugTick;
         private WispObservation[] observations = [];
         private AltarSnapshot altars = new();
-        private sealed record AltarResult(WispObservation[] Items, string? Error = null);
+        private sealed record AltarResult(WispObservation[] Items, string? Error = null, long DurationMs = 0);
+        private sealed record AwakeResult(WispScanReport Report, WispObservation[] Items, bool Signal,
+            WispApiSnapshot[]? Public, WispApiSnapshot? Fresh, bool Manual, string? Error);
+        private Task<AwakeResult>? awakeScan;
+        private long lastPublish;
+        private long lastFrame;
+        private long maxFrameGap;
         private Task<AltarResult>? altarScan;
         private AltarSurvey survey = new();
         private int altarGeneration;
@@ -91,6 +97,7 @@ namespace ShowMeWisp
             this.areaAddress = IntPtr.Zero;
             this.areaHash = string.Empty;
             this.nextScan = 0;
+            this.lastPublish = this.lastFrame = this.maxFrameGap = 0;
             // Keep the last completed reports for post-transition diagnosis.
         }
 
@@ -165,10 +172,21 @@ namespace ShowMeWisp
                 this.RunSourceProbe(area);
             }
             var hidden = state != GameStateTypes.InGameState || (this.Settings.HideWhenUnfocused && !Core.Process.Foreground);
-            if ((this.capture?.Active == true || this.scanRequested || !hidden) && Environment.TickCount64 >= this.nextScan)
+            var now = Environment.TickCount64;
+            if (!hidden && this.lastFrame != 0) this.maxFrameGap = Math.Max(this.maxFrameGap, now - this.lastFrame);
+            this.lastFrame = hidden ? 0 : now;
+            if (this.awakeScan is { IsCompleted: true } finished)
+            {
+                this.awakeScan = null;
+                var result = finished.GetAwaiter().GetResult();
+                if (result.Report.Generation == this.generation && result.Report.AreaHash == area.AreaHash &&
+                    area.Address == this.areaAddress) this.Publish(area, result);
+            }
+            if (this.awakeScan == null && (this.capture?.Active == true || this.scanRequested || !hidden) &&
+                now >= this.nextScan)
             {
                 this.scanRequested = false;
-                this.Scan(area);
+                this.StartScan(area);
             }
             if (hidden) { this.SetGate(state != GameStateTypes.InGameState ? "escape_menu" : "game_unfocused"); return; }
             if (this.Settings.HideWhenPanelsOpen && Core.States.InGameStateObject.GameUi.IsAnyLargePanelOpen)
@@ -183,25 +201,32 @@ namespace ShowMeWisp
             if (sampled != null) this.renderReport = sampled;
         }
 
-        private void Scan(AreaInstance area)
+        private void StartScan(AreaInstance area)
         {
-            var expectedGeneration = this.generation;
-            var expectedAddress = this.areaAddress;
-            var expectedHash = this.areaHash;
-            var started = Stopwatch.GetTimestamp();
-            var report = new WispScanReport { AreaHash = expectedHash, Generation = expectedGeneration };
-            var compare = this.apiComparisonRequested || (this.capture?.Active == true && Environment.TickCount64 >= this.nextApiComparison);
-            var manualComparison = this.apiComparisonRequested;
+            var address = this.areaAddress;
+            var report = new WispScanReport { AreaHash = this.areaHash, Generation = this.generation };
+            var manual = this.apiComparisonRequested;
             this.apiComparisonRequested = false;
-            WispApiSnapshot[]? publicSnapshots = null;
+            WispApiSnapshot[]? snapshots = null;
             WispApiSnapshot? freshSnapshot = null;
+            if (manual || (this.capture?.Active == true && Environment.TickCount64 >= this.nextApiComparison))
+            {
+                // Only explicit diagnostics touch the host's live component caches.
+                snapshots = [this.ReadPublicApi(area, false), this.ReadPublicApi(area, true)];
+                freshSnapshot = this.NewApiSnapshot("fresh_entity_scan", area, report.Stages);
+            }
+            this.nextScan = Environment.TickCount64 + this.Settings.ScanIntervalMs;
+            this.awakeScan = Task.Run(() => ReadAwake(area, address, report, snapshots, freshSnapshot, manual));
+        }
+
+        private static AwakeResult ReadAwake(AreaInstance area, IntPtr address, WispScanReport report,
+            WispApiSnapshot[]? snapshots, WispApiSnapshot? freshSnapshot, bool manual)
+        {
+            var started = Stopwatch.GetTimestamp();
             try
             {
-                if (compare)
-                {
-                    publicSnapshots = [this.ReadPublicApi(area, false), this.ReadPublicApi(area, true)];
-                    freshSnapshot = this.NewApiSnapshot("fresh_entity_scan", area, report.Stages);
-                }
+                if (area.Address != address || area.AreaHash != report.AreaHash)
+                    return new(report, [], false, snapshots, freshSnapshot, manual, "Area changed");
                 var samples = new ConcurrentDictionary<uint, WispObservation>();
                 var signal = 0;
                 area.ScanEntities(EntityScanSource.Awake, WispClassifier.IsCandidate, (_, entity) =>
@@ -229,53 +254,57 @@ namespace ShowMeWisp
                         throw;
                     }
                 }, report.Stages);
-                this.visited = (int)report.Stages.Counts.GetValueOrDefault("entry_seen");
-                if (expectedGeneration != this.generation || area.Address != expectedAddress || area.AreaHash != expectedHash)
-                {
-                    report.Discarded = true;
-                    report.Stages.Record("snapshot_area_changed");
-                    this.Reset();
-                    return;
-                }
-
-                this.wildwood |= signal != 0 || Core.States.InGameStateObject.CurrentWorldInstance.AreaDetails.Id == "MapUniqueWildwood";
-                var sleeping = this.RefreshAltars(area, report.Stages);
-                var awake = samples.Values.ToArray();
-                var updated = this.altars.Merge(awake, Environment.TickCount64);
-                if (this.wildwood && this.Settings.LogAltarTerrain)
-                    this.LogAltars(area, awake, sleeping);
-                this.RecordChanges(updated);
-                this.observations = updated;
-                report.Observations = updated.Length;
-                this.lastScanUtc = DateTime.UtcNow;
-                this.status = string.Empty;
+                return new(report, samples.Values.ToArray(), signal != 0, snapshots, freshSnapshot, manual, null);
             }
             catch (Exception ex)
             {
-                this.observations = [];
                 report.Discarded = true;
                 report.Stages.Record("scan_exception", detail: ex.ToString());
-                this.status = ex.Message;
+                return new(report, [], false, snapshots, freshSnapshot, manual, ex.Message);
             }
             finally
             {
-                this.scanMilliseconds = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-                report.Milliseconds = this.scanMilliseconds;
+                report.Milliseconds = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
                 report.CompletedUtc = DateTime.UtcNow;
-                this.lastReport = report;
-                this.capture?.Write("scan", report);
-                if (publicSnapshots != null && freshSnapshot != null)
-                {
-                    this.CompleteApiComparison(area, publicSnapshots, freshSnapshot, report);
-                    if (manualComparison) this.ExportSamples();
-                }
-                // Slow reads back off automatically instead of scanning again on the next frame.
-                this.nextScan = Environment.TickCount64 + Math.Max(this.Settings.ScanIntervalMs,
-                    (long)Math.Min(5000, Math.Ceiling(this.scanMilliseconds * 4)));
             }
         }
 
-        private void LogAltars(AreaInstance area, WispObservation[] awake, AltarResult? sleeping)
+        private void Publish(AreaInstance area, AwakeResult result)
+        {
+            var report = result.Report;
+            this.visited = (int)report.Stages.Counts.GetValueOrDefault("entry_seen");
+            this.scanMilliseconds = report.Milliseconds;
+            // Keep a small idle window on slow maps without multiplying a single stall into seconds.
+            if (!this.scanRequested)
+                this.nextScan = Math.Max(this.nextScan, Environment.TickCount64 + (long)Math.Min(150, report.Milliseconds / 2));
+            this.lastReport = report;
+            this.lastScanUtc = report.CompletedUtc;
+            this.status = result.Error ?? string.Empty;
+            if (result.Error == null)
+            {
+                this.wildwood |= result.Signal || Core.States.InGameStateObject.CurrentWorldInstance.AreaDetails.Id == "MapUniqueWildwood";
+                var sleeping = this.RefreshAltars(area, report.Stages);
+                var now = Environment.TickCount64;
+                var updated = this.altars.Merge(result.Items, now);
+                if (this.wildwood && this.Settings.LogAltarTerrain)
+                    this.LogAltars(area, result.Items, sleeping, new SurveyTiming(report.Milliseconds,
+                        this.lastPublish == 0 ? 0 : now - this.lastPublish, this.maxFrameGap, sleeping?.DurationMs));
+                this.lastPublish = now;
+                this.maxFrameGap = 0;
+                this.RecordChanges(updated);
+                this.observations = updated;
+                report.Observations = updated.Length;
+            }
+            else this.observations = [];
+            this.capture?.Write("scan", report);
+            if (result.Public != null && result.Fresh != null)
+            {
+                this.CompleteApiComparison(area, result.Public, result.Fresh, report);
+                if (result.Manual) this.ExportSamples();
+            }
+        }
+
+        private void LogAltars(AreaInstance area, WispObservation[] awake, AltarResult? sleeping, SurveyTiming timing)
         {
             try
             {
@@ -285,10 +314,10 @@ namespace ShowMeWisp
                     var grid = new Vector2(player.GridPosition.X, player.GridPosition.Y);
                     if (WispRenderer.IsFinite(grid)) position = grid;
                 }
-                this.survey.Record(Path.Join(this.DiagnosticsDirectory, "altars"),
+                this.survey.Enqueue(Path.Join(this.DiagnosticsDirectory, "altars"),
                     Core.States.InGameStateObject.CurrentWorldInstance.AreaDetails.Id, this.areaHash,
                     GameOffsets.Objects.States.InGameState.TileStructure.TileToGridConversion,
-                    area.TgtTilesLocations, position, awake, sleeping?.Items, sleeping?.Error);
+                    area.TgtTilesLocations, position, awake, sleeping?.Items, sleeping?.Error, timing);
             }
             catch (Exception ex) { Debug.WriteLine(ex); }
         }
@@ -310,33 +339,35 @@ namespace ShowMeWisp
                 if (this.altarGeneration == this.generation)
                 {
                     result = finished.GetAwaiter().GetResult();
-                    this.altars.Replace(result.Items, now);
+                    this.nextAltarScan = now + AltarSnapshot.Cooldown(result.DurationMs);
+                    this.altars.Replace(result.DurationMs <= 5000 ? result.Items : [], now);
                     stages.Record("sleeping_altars", detail: result.Error ?? result.Items.Length.ToString());
                 }
             }
             if (this.altarScan != null || now < this.nextAltarScan) return result;
-            this.nextAltarScan = now + 2000;
             this.altarGeneration = this.generation;
             var address = this.areaAddress;
             var hash = this.areaHash;
-            // Follow Radar's background scan pattern. Never mutate the live snapshot on worker threads.
+            // Read metadata before constructing entities. Radar's full scan constructs
+            // every sleeping entity, including unrelated decorations.
             this.altarScan = Task.Run<AltarResult>(() =>
             {
+                var started = Environment.TickCount64;
                 try
                 {
                     if (area.Address != address || area.AreaHash != hash) return new AltarResult([], "Area changed");
                     var results = new ConcurrentBag<WispObservation>();
                     var diagnostics = new EntityScanDiagnostics(0);
-                    area.ScanSleepingEntities(WispClassifier.IsAltarPath, (_, entity) =>
+                    area.ScanEntities(EntityScanSource.Sleeping, WispClassifier.IsAltarPath, (_, entity) =>
                     {
                         if (ReadObservation(entity, diagnostics) is { } item) results.Add(item);
                     });
                     return area.Address == address && area.AreaHash == hash
-                        ? new AltarResult(results.ToArray()) : new AltarResult([], "Area changed");
+                        ? new AltarResult(results.ToArray(), null, Environment.TickCount64 - started) : new AltarResult([], "Area changed");
                 }
                 catch (Exception ex)
                 {
-                    return new AltarResult([], ex.GetType().Name);
+                    return new AltarResult([], ex.GetType().Name, Environment.TickCount64 - started);
                 }
             });
             return result;

@@ -113,6 +113,8 @@ boxSettings.DrawLabels = false;
 Check("altar marker size is independent of labels and wisps", WispBoxSizing.MapSize(bloodAltar.Classification, boxSettings) == 18);
 Check("invalid altar bounds have a visible fallback", WispBoxSizing.GroundSize(bloodAltar, boxSettings) == new Vector3(50, 50, 75));
 var snapshot = new AltarSnapshot();
+Check("distant scan cooldown starts after completion", AltarSnapshot.Cooldown(12) == 3000);
+Check("slow distant reads back off with an upper bound", AltarSnapshot.Cooldown(800) == 8000 && AltarSnapshot.Cooldown(51000) == 60000);
 snapshot.Replace([bloodAltar], 0);
 Check("distant altars are shown and drawn last", snapshot.Merge([Item(99)], 1).Last() == bloodAltar);
 Check("stale sleeping data expires", snapshot.Merge([], 5000).Length == 0);
@@ -174,9 +176,11 @@ try
     Directory.CreateDirectory(temp);
     var survey = new AltarSurvey();
     var tiles = new Dictionary<string, List<Vector2>> { ["Feature.tdtx:1-y:2"] = [new(92, 0), new(230, 0)] };
-    survey.Record(temp, "Map", "hash", 23, tiles, Vector2.Zero, [], [bloodAltar], null);
-    survey.Record(temp, "Map", "hash", 23, tiles, new(90, 0), [bloodAltar], [bloodAltar], null);
-    survey.Record(temp, "Map", "hash", 23, tiles, new(90, 0), [opened], null, null);
+    survey.Enqueue(temp, "Map", "hash", 23, tiles, Vector2.Zero, [], [bloodAltar], null, new(5, 0, 12, 400));
+    tiles.Clear();
+    survey.Enqueue(temp, "Map", "hash", 23, tiles, new(90, 0), [bloodAltar], [bloodAltar], null, new(6, 508, 22, 420));
+    survey.Enqueue(temp, "Map", "hash", 23, tiles, new(90, 0), [opened], null, null, new(7, 513, 15, null));
+    Check("background survey drains", survey.PendingWrites.Wait(TimeSpan.FromSeconds(5)));
     var records = File.ReadLines(Directory.GetFiles(temp, "altars-*.jsonl").Single())
         .Select(line => System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(line)).ToArray();
     Check("terrain includes repeated tiles once per area", survey.Error == null &&
@@ -186,6 +190,10 @@ try
         events[0].GetProperty("source").GetString() == "sleeping" && events[0].GetProperty("distance").GetSingle() == 100 &&
         events[1].GetProperty("source").GetString() == "awake" && events[2].GetProperty("Consumed").GetBoolean());
     Check("visited cells deduplicate", records.Count(x => x.GetProperty("type").GetString() == "visited") == 2);
+    var timings = records.Where(x => x.GetProperty("type").GetString() == "timing").Select(x => x.GetProperty("data")).ToArray();
+    Check("background survey preserves timing order", timings.Select(x => x.GetProperty("AwakeMs").GetDouble()).SequenceEqual([5d, 6d, 7d]));
+    Check("frame, update and sleeping durations stay distinct", timings[1].GetProperty("MaxFrameGapMs").GetInt32() == 22 &&
+        timings[1].GetProperty("UpdateGapMs").GetInt32() == 508 && timings[1].GetProperty("SleepingMs").GetInt32() == 420);
     var pluginRoot = Path.Join(temp, "Plugins");
     var oldPlugin = new DirectoryInfo(Path.Join(pluginRoot, "WhereTheWispsAt"));
     var newPlugin = Path.Join(pluginRoot, "ShowMeWisp");
