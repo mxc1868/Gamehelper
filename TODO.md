@@ -2,11 +2,18 @@
 
 更新日期为 2027-01-01。后续 agent 请先读本文，再读 [插件说明](Plugins/ShowMeWisp/README.md) 和 [Windows 调试说明](Plugins/ShowMeWisp/WINDOWS-DEBUG.zh-CN.md)。
 
+## ShowMeWisp 幽林事件地形（2027-01-01）
+
+- [x] 26 份日志去重后 21 图，发现 21 个血色和 39 个普通预兆祭坛。新版 19 图中 26 个祭坛由远处扫描先发现。8405 条 timing 的 UpdateGapMs 中位数 500，MaxFrameGapMs 第 95 百分位 47，仍有个别长间隔。
+- [x] 结合本机 AzmeriFeatureRooms、房间配置与 Radar 使用的 TgtTilesLocations，ShowMeWisp 新增独立地形识别和地图菱形，未改核心与 Radar。21 图回放产生 52 个事件候选点、5 个疑似普通祭坛。5 个均在已记录普通祭坛 11.2 至 22 格内，同批样本用于规则选择和回放，尚无独立验证。血色祭坛仍依赖实体。
+- [x] 150 项回归、25 项 Test 加载与接口检查通过。rebuild-test.ps1 部署 0 错误、4 警告。DLL 与构建一致，配置未变，26 份日志逐份备份恢复并核对哈希。记录在 artifacts/diagnostics/wisp-events-20270101。回放命令为 `dotnet run --project tests/ShowMeWisp.Tests -c Release -- --terrain Test/Plugins/ShowMeWisp/diagnostics/altars`。
+- [ ] 待实测青色事件位置、金色疑似祭坛切换为绿色实体方框、地图高度对齐。普通事件地形标记不代表事件仍可用。
+
 ## ShowMeWisp 两次血色幽林复盘与卡顿排查（2027-01-01）
 
 - [x] MapSavanna 3DADF39F 和 MapBluff D824DE34 均有血色幽火，每图 1 个普通、1 个血色预兆祭坛。4 个均先由 awake 发现，其中第一图血色祭坛首次读取已开启。38 次 sleeping 结果没有提前定位。地块为 Blank 两次、forced_blank 和 CvMM_01 各一次，无稳定唯一键。旧日志中第二图相邻 sleeping 结果最长相隔 51.278 秒，不能据此推断帧停顿时长。
 - [x] 常规 awake 扫描与有界串行日志写入移到后台，近处结果按区域和代次校验。远处改用 fork 已有 ScanEntities 路径预筛选，完成后按耗时退避。未改 Radar 和核心。144 项回归、25 项 Test 加载与接口检查通过。rebuild-test.ps1 0 错误、4 警告，插件 DLL 与输出一致，配置哈希不变。部署清理 diagnostics，已从 artifacts/diagnostics/wisp-lag-20270101 恢复 5 份日志并核对哈希。后续重建前注意备份新日志。
-- [ ] 待游戏内复测，比较新日志 timing 中 AwakeMs、SleepingMs、UpdateGapMs、MaxFrameGapMs。仅在后续样本支持时再考虑固定地形预报。
+- [x] 已复盘新版日志和地形，见上方记录。
 
 ## ShowMeWisp 祭坛高亮及地形采样（2027-01-01）
 

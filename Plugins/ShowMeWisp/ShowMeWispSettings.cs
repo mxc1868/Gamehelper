@@ -17,6 +17,7 @@ namespace ShowMeWisp
         public float AltarMarkerSize = 18;
         public Vector4 AltarColor = new(0.1f, 1, 0.5f, 1);
         public bool DrawLabels = true;
+        public bool DrawTerrainEvents = true;
         public bool ShowUnknownResources = true;
         public bool HideWhenUnfocused = true;
         public bool HideWhenPanelsOpen = true;

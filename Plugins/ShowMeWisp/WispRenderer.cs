@@ -15,7 +15,7 @@ namespace ShowMeWisp
 
     internal static class WispRenderer
     {
-        public static void Draw(IReadOnlyList<WispObservation> observations, ShowMeWispSettings settings,
+        public static void Draw(IReadOnlyList<WispObservation> observations, IReadOnlyList<WildwoodEvent> events, ShowMeWispSettings settings,
             Func<string, string, string> text, WispRenderReport? report)
         {
             var state = Core.States.InGameStateObject;
@@ -51,7 +51,7 @@ namespace ShowMeWisp
             if (report != null) report.Values["LargeMap"] = new { Enabled = settings.DrawMap, map.IsVisible, map.Center, map.Size, map.Zoom, map.Shift, map.DefaultShift, WorldMapOpen = state.GameUi.WorldMapPanel.IsVisible };
             if (settings.DrawMap && map.IsVisible && !state.GameUi.WorldMapPanel.IsVisible)
             {
-                DrawMap(draw, visible, settings, text, origin, height, report, "large_map",
+                DrawMap(draw, visible, events, area.GridHeightData, settings, text, origin, height, report, "large_map",
                     map.Center + map.Shift + map.DefaultShift + new Vector2(0.6f, 0.3f) + settings.MapOffset,
                     map.Size.Y, map.Zoom * 0.187812f * settings.MapScaleMultiplier, Vector2.Zero, screenSize);
             }
@@ -60,7 +60,7 @@ namespace ShowMeWisp
             if (report != null) report.Values["MiniMap"] = new { Enabled = settings.DrawMiniMap, mini.IsVisible, mini.Position, mini.Size, mini.Zoom, mini.Shift, mini.DefaultShift };
             if (settings.DrawMiniMap && mini.IsVisible)
             {
-                DrawMap(draw, visible, settings, text, origin, height, report, "mini_map",
+                DrawMap(draw, visible, events, area.GridHeightData, settings, text, origin, height, report, "mini_map",
                     mini.Position + mini.Size / 2 + mini.Shift + mini.DefaultShift + new Vector2(-5, 0) + settings.MiniMapOffset,
                     mini.Size.Y, mini.Zoom * 0.748f * settings.MiniMapScaleMultiplier, mini.Position, mini.Position + mini.Size);
             }
@@ -104,7 +104,8 @@ namespace ShowMeWisp
             return;
         }
 
-        private static void DrawMap(ImDrawListPtr draw, WispObservation[] items, ShowMeWispSettings settings,
+        private static void DrawMap(ImDrawListPtr draw, WispObservation[] items, IReadOnlyList<WildwoodEvent> events,
+            float[][] heights, ShowMeWispSettings settings,
             Func<string, string, string> text, Vector2 origin, float height, WispRenderReport? report, string layer, Vector2 center,
             float mapHeight, float zoom, Vector2 clipMin, Vector2 clipMax)
         {
@@ -131,6 +132,30 @@ namespace ShowMeWisp
                             draw.AddLine(start, end, ImGuiHelper.Color(GetColor(from.Classification.Kind, settings)), settings.LineWidth);
                             report?.Stages.Record(layer + "_line_submitted", sample: false);
                         }
+                    }
+                }
+
+                if (settings.DrawTerrainEvents)
+                {
+                    foreach (var site in events)
+                    {
+                        int x = (int)site.Grid.X, y = (int)site.Grid.Y;
+                        float z = (uint)y < heights.Length && (uint)x < heights[y].Length && float.IsFinite(heights[y][x])
+                            ? heights[y][x] : height;
+                        var point = center + projection.ProjectDelta(site.Grid - origin, z - height);
+                        if (!Inside(point)) continue;
+                        var tint = ImGuiHelper.Color(site.Key == "event.omen" ? new Vector4(1, 0.76f, 0.2f, 1) : new Vector4(0.18f, 1, 1, 1));
+                        var dx = new Vector2(10, 0);
+                        var dy = new Vector2(0, 10);
+                        draw.AddQuadFilled(point - dy, point + dx, point + dy, point - dx, tint);
+                        draw.AddQuadFilled(point - dy * 0.68f, point + dx * 0.68f, point + dy * 0.68f, point - dx * 0.68f, 0xEF101010);
+                        report?.Stages.Record(layer + "_event_submitted", detail: site.Key);
+                        if (!settings.DrawLabels) continue;
+                        var caption = text(site.Key, site.Label);
+                        var size = ImGui.CalcTextSize(caption);
+                        var at = point + new Vector2(13, -size.Y / 2);
+                        draw.AddRectFilled(at - new Vector2(2, 1), at + size + new Vector2(2, 1), 0xD9000000);
+                        draw.AddText(at, tint, caption);
                     }
                 }
 

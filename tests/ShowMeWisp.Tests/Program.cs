@@ -303,4 +303,64 @@ Check("API discrepancy samples stay bounded while counts stay complete", WispApi
 var serializedApi = System.Text.Json.JsonSerializer.Serialize(many, WispDebugCapture.JsonOptions);
 using (var apiJson = System.Text.Json.JsonDocument.Parse(serializedApi))
     Check("API export omits the full entity dictionary but keeps bounded samples", !apiJson.RootElement.TryGetProperty("Entities", out _) && apiJson.RootElement.GetProperty("Samples").GetArrayLength() == 8);
+const string forest = "Metadata/Terrain/Woods/OldForestWoods/Fill_01.tdtx:0-y:0";
+const string forced = "Metadata/Terrain/forced_blank.tdtx:0-y:0";
+const string bones = "Metadata/Terrain/Woods/Woods/AzmeriLeague/Features/boneyard01_01.tdtx:0-y:0";
+var terrain = new Dictionary<string, List<Vector2>>();
+List<Vector2> Square(int x, int y, int size) =>
+    (from i in Enumerable.Range(x, size) from j in Enumerable.Range(y, size) select new Vector2(i, j) * 23).ToList();
+terrain[forced] = Square(10, 10, 4);
+Check("ordinary maps cannot generate forest events", WildwoodTerrain.Find(terrain, 23).Count == 0);
+terrain[forest] = [Vector2.Zero, new(1357, 1357)];
+terrain[forced].AddRange(Square(15, 15, 2));
+terrain[forced].AddRange(Square(75, 75, 4));
+Check("ignore ambiguous squares and unrelated host terrain", WildwoodTerrain.Find(terrain, 23) is [{ Key: "event.wolves" }]);
+terrain[bones] = [.. Square(20, 20, 6), .. Square(40, 40, 6), .. Square(30, 30, 2)];
+var sites = WildwoodTerrain.Find(terrain, 23);
+Check("two separate rooms produce exactly two centered markers", sites.Count == 3 &&
+    sites.Any(x => x.Grid == new Vector2(529, 529)) && sites.Any(x => x.Grid == new Vector2(989, 989)));
+terrain.Remove(bones);
+terrain[forced] = [new(230, 230), new(230, 253), new(230, 276), new(253, 276), new(276, 276)];
+var predicted = WildwoodTerrain.Find(terrain, 23).Single();
+Check("rotated shrine footprint produces an estimate", predicted.Key == "event.omen");
+var ordinary = bloodAltar with { Classification = WispClassifier.Classify("Metadata/Chests/LeagueAzmeri/OmenChest", "")!.Value, GridPosition = predicted.Grid };
+Check("confirmed and opened altars retire nearby estimates", predicted.ConfirmedBy(ordinary) && predicted.ConfirmedBy(ordinary with { Consumed = true }));
+Check("other events and distant altars cannot retire estimates", !predicted.ConfirmedBy(bloodAltar with { GridPosition = predicted.Grid }) &&
+    !predicted.ConfirmedBy(ordinary with { GridPosition = Vector2.Zero }));
+
+if (args is ["--terrain", var directory])
+{
+    var byArea = new Dictionary<string, List<WildwoodEvent>>();
+    var known = new Dictionary<string, List<Vector2>>();
+    foreach (var file in Directory.EnumerateFiles(directory, "altars-*.jsonl"))
+    {
+        string hash = "";
+        foreach (var line in File.ReadLines(file))
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(line);
+            var data = doc.RootElement.GetProperty("data");
+            static Vector2 Grid(System.Text.Json.JsonElement point) => new(point[0].GetSingle(), point[1].GetSingle());
+            switch (doc.RootElement.GetProperty("type").GetString())
+            {
+                case "area":
+                    hash = data.GetProperty("areaHash").GetString()!;
+                    known.TryAdd(hash, []);
+                    break;
+                case "terrain":
+                    byArea[hash] = WildwoodTerrain.Find(data.EnumerateObject().ToDictionary(p => p.Name,
+                        p => p.Value.EnumerateArray().Select(Grid).ToList()), 23);
+                    break;
+                case "altar" when data.GetProperty("Metadata").GetString() == "Metadata/Chests/LeagueAzmeri/OmenChest":
+                    known[hash].Add(Grid(data.GetProperty("grid")));
+                    break;
+            }
+        }
+    }
+    var all = byArea.Values.SelectMany(x => x).ToArray();
+    Console.WriteLine($"Terrain replay: {byArea.Count} areas, {byArea.Values.Count(x => x.Count > 0)} with markers");
+    foreach (var group in all.GroupBy(x => x.Key)) Console.WriteLine($"{group.Key}: {group.Count()}");
+    foreach (var (hash, markers) in byArea)
+        foreach (var site in markers.Where(x => x.Key == "event.omen"))
+            Console.WriteLine($"{hash} nearest ordinary altar: {known[hash].Select(p => Vector2.Distance(p, site.Grid)).DefaultIfEmpty(float.PositiveInfinity).Min():F1}");
+}
 Console.WriteLine($"{passed} regression checks passed.");

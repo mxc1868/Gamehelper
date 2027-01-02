@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Plugins/ShowMeWisp/AltarSurvey.cs" Link="AltarSurvey.cs" />
+    <Compile Include="../../Plugins/ShowMeWisp/WildwoodTerrain.cs" Link="WildwoodTerrain.cs" />
     <Compile Include="../../Plugins/ShowMeWisp/WispModel.cs" Link="WispModel.cs" />
     <Compile Include="../../Plugins/ShowMeWisp/WispBoxSizing.cs" Link="WispBoxSizing.cs" />
     <Compile Include="../../GameHelper/Utils/MapProjection.cs" Link="MapProjection.cs" />

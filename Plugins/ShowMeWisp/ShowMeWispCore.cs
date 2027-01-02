@@ -25,6 +25,8 @@ namespace ShowMeWisp
         private ActiveCoroutine? gameClosed;
         private ActiveCoroutine? debugTick;
         private WispObservation[] observations = [];
+        private List<WildwoodEvent> terrainEvents = [];
+        private Dictionary<string, List<Vector2>>? terrainSource;
         private AltarSnapshot altars = new();
         private sealed record AltarResult(WispObservation[] Items, string? Error = null, long DurationMs = 0);
         private sealed record AwakeResult(WispScanReport Report, WispObservation[] Items, bool Signal,
@@ -94,6 +96,8 @@ namespace ShowMeWisp
             this.wildwood = false;
             this.nextAltarScan = 0;
             this.observations = [];
+            this.terrainEvents.Clear();
+            this.terrainSource = null;
             this.areaAddress = IntPtr.Zero;
             this.areaHash = string.Empty;
             this.nextScan = 0;
@@ -165,6 +169,14 @@ namespace ShowMeWisp
                     k.Contains("/Woods/AzmeriLeague/", StringComparison.OrdinalIgnoreCase));
             }
 
+            if (area.TgtTilesLocations.Count != 0 && !ReferenceEquals(this.terrainSource, area.TgtTilesLocations))
+            {
+                this.terrainSource = area.TgtTilesLocations;
+                this.terrainEvents = WildwoodTerrain.Find(this.terrainSource,
+                    GameOffsets.Objects.States.InGameState.TileStructure.TileToGridConversion);
+                this.wildwood |= this.terrainEvents.Count > 0;
+            }
+
             // Explicit diagnostics continue while inspecting settings; normal rendering keeps its gates.
             if (this.probeRequested)
             {
@@ -197,7 +209,7 @@ namespace ShowMeWisp
                 sampled = new();
                 this.nextRenderSample = Environment.TickCount64 + 500;
             }
-            WispRenderer.Draw(this.observations, this.Settings, (key, fallback) => this.PluginText.T(key, fallback), sampled);
+            WispRenderer.Draw(this.observations, this.terrainEvents, this.Settings, (key, fallback) => this.PluginText.T(key, fallback), sampled);
             if (sampled != null) this.renderReport = sampled;
         }
 
@@ -286,6 +298,7 @@ namespace ShowMeWisp
                 var sleeping = this.RefreshAltars(area, report.Stages);
                 var now = Environment.TickCount64;
                 var updated = this.altars.Merge(result.Items, now);
+                this.terrainEvents.RemoveAll(e => e.Key == "event.omen" && updated.Any(e.ConfirmedBy));
                 if (this.wildwood && this.Settings.LogAltarTerrain)
                     this.LogAltars(area, result.Items, sleeping, new SurveyTiming(report.Milliseconds,
                         this.lastPublish == 0 ? 0 : now - this.lastPublish, this.maxFrameGap, sleeping?.DurationMs));

@@ -13,6 +13,7 @@ namespace ShowMeWisp
             ImGui.Checkbox(this.Label("settings.minimap", "Draw on minimap"), ref this.Settings.DrawMiniMap);
             ImGui.Checkbox(this.Label("settings.lines", "Connect adjacent wisps"), ref this.Settings.DrawMapLines);
             ImGui.Checkbox(this.Label("settings.labels", "Show encounter labels"), ref this.Settings.DrawLabels);
+            ImGui.Checkbox(this.Label("settings.events", "Mark Wildwood event sites from terrain"), ref this.Settings.DrawTerrainEvents);
             ImGui.Checkbox(this.Label("settings.unknown", "Show unidentified wisps in grey"), ref this.Settings.ShowUnknownResources);
             ImGui.Checkbox(this.Label("settings.ground", "Draw wisps on the ground"), ref this.Settings.DrawGround);
             ImGui.Checkbox(this.Label("settings.chests", "Draw nearby chest bounds"), ref this.Settings.DrawChestGround);
